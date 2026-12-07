@@ -39,7 +39,7 @@ const RIGHT_NAV: NavItem[] = [
   },
   {
     href: "/packages",
-    label: "STYLES",
+    label: "PACKAGES",
     strokePath: "M3 7 C 20 10, 42 2, 74 6",
   },
   {
@@ -60,9 +60,8 @@ function SonderNavLink({
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`group relative inline-flex shrink-0 flex-col items-center py-2 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors hover:text-ink ${
-        active ? "font-semibold text-ink" : "font-medium text-ink/80"
-      }`}
+      className={`group relative inline-flex shrink-0 flex-col items-center py-2 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors hover:text-ink ${active ? "font-semibold text-ink" : "font-medium text-ink/80"
+        }`}
     >
       <span>{item.label}</span>
       <svg
@@ -214,9 +213,8 @@ export function CornerNav() {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setOpenPathname(null)}
-                  className={`font-serif text-3xl uppercase tracking-[0.04em] ${
-                    active ? "italic text-accent" : "text-ink"
-                  }`}
+                  className={`font-serif text-3xl uppercase tracking-[0.04em] ${active ? "italic text-accent" : "text-ink"
+                    }`}
                 >
                   {item.label}
                 </Link>
