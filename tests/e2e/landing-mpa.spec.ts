@@ -208,6 +208,13 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     await styleRow.hover();
     await expect(styleRow).toBeVisible();
 
+    // Ensure hovered style row/cards stay strictly below fixed header nav
+    const headerTopHit = await page.evaluate(() => {
+      const el = document.elementFromPoint(720, 34);
+      return Boolean(el?.closest("header"));
+    });
+    expect(headerTopHit).toBe(true);
+
     // Navigate via MY BOOKINGS -> /login and verify active underline + Register tab toggle
     await page
       .getByRole("navigation", { name: "Primary navigation" })
