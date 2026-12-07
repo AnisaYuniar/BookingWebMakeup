@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  CLIENT
+  ADMIN
+}
+
+enum PackageCategory {
+  BRIDAL
+  GRADUATION
+  EDITORIAL
+  PARTY
+}
+
+enum ServiceLocation {
+  STUDIO
+  HOME_SERVICE
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  WAITING_VERIFICATION
+  PAYMENT_REJECTED
+  VERIFIED_PAID
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum SlotLockState {
+  HELD
+  CONFIRMED
+  RELEASED
+}
+
+enum ProofReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  phone     String?
+  role      UserRole @default(CLIENT)
+  createdAt DateTime @default(now())
+  orders    Order[]
+}
+
+model ServicePackage {
+  id              String          @id @default(cuid())
+  slug            String          @unique
+  nameId          String
+  nameEn          String
+  category        PackageCategory
+  descriptionId   String
+  descriptionEn   String
+  priceIdr        Int
+  durationMinutes Int
+  bufferMinutes   Int             @default(30)
+  imageUrl        String
+  isActive        Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  orderItems      OrderItem[]
+  lookbookItems   LookbookItem[]
+}
+
+model Order {
+  id                  String           @id @default(cuid())
+  trackingCode        String           @unique
+  accessTokenHash     String
+  userId              String?
+  user                User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  locale              String           @default("id")
+  customerName        String
+  customerEmail       String
+  customerPhone       String
+  serviceLocation     ServiceLocation
+  serviceAddress      String?
+  travelBufferMinutes Int              @default(0)
+  slotStart           DateTime
+  slotEnd             DateTime
+  totalAmountIdr      Int
+  skinNotes           String?
+  status              OrderStatus      @default(PENDING_PAYMENT)
+  expiresAt           DateTime
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  items               OrderItem[]
+  slotHold            SlotHold?
+  paymentProofs       PaymentProof[]
+  referenceImages     ReferenceImage[]
+
+  @@index([userId])
+  @@index([status, expiresAt])
+}
+
+model OrderItem {
+  id                  String         @id @default(cuid())
+  orderId             String
+  order               Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  packageId           String
+  package             ServicePackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  quantity            Int
+  unitPriceIdr        Int
+  unitDurationMinutes Int
+}
+
+model SlotHold {
+  id        String        @id @default(cuid())
+  orderId   String        @unique
+  order     Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  startAt   DateTime
+  endAt     DateTime
+  lockState SlotLockState @default(HELD)
+  expiresAt DateTime
+  createdAt DateTime      @default(now())
+
+  @@index([lockState, startAt, endAt])
+}
+
+model PaymentProof {
+  id              String            @id @default(cuid())
+  orderId         String
+  order           Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  storagePath     String
+  bankSenderName  String
+  referenceNumber String?
+  reviewStatus    ProofReviewStatus @default(PENDING)
+  adminNote       String?
+  uploadedAt      DateTime          @default(now())
+  reviewedAt      DateTime?
+}
+
+model ReferenceImage {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  storagePath String
+  sortOrder   Int
+  createdAt   DateTime @default(now())
+}
+
+model WorkingSchedule {
+  dayOfWeek Int     @id
+  isOpen    Boolean @default(true)
+  openTime  String  @default("05:00")
+  closeTime String  @default("20:00")
+}
+
+model BlockedWindow {
+  id        String   @id @default(cuid())
+  startAt   DateTime
+  endAt     DateTime
+  reason    String
+  createdAt DateTime @default(now())
+}
+
+model LookbookItem {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  titleId     String
+  titleEn     String
+  styleTag    PackageCategory
+  summaryId   String
+  summaryEn   String
+  imageUrl    String
+  packageId   String
+  package     ServicePackage  @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  sortOrder   Int             @default(0)
+  isPublished Boolean         @default(true)
+}

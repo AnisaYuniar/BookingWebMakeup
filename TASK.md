@@ -35,22 +35,22 @@ Track ini menyediakan pondasi tunggal yang dipakai bersama oleh **Track A (Landi
 
 **Milestone Task (`M1.1`):** Aplikasi Next.js App Router (`TypeScript` strict) terpasang dengan token warna Light/Dark (`DESIGN.md`), font self-hosted/Google, sistem `ID/EN`, dan lolos `npm run typecheck && npm run build`.
 
-- [ ] **ST-0.1.1:** Inisialisasi project `Next.js` App Router (`TypeScript`, ESLint, `src/` layout) beserta dependensi inti (`tailwindcss`, `zod`, `@phosphor-icons/react`, `vitest`, `@playwright/test`).
+- [x] **ST-0.1.1:** Inisialisasi project `Next.js` App Router (`TypeScript`, ESLint, `src/` layout) beserta dependensi inti (`tailwindcss`, `zod`, `@phosphor-icons/react`, `vitest`, `@playwright/test`).
   - *Milestone:* Server dev lokal (`npm run dev`) dan runner `vitest` dapat dijalankan tanpa error konfigurasi.
-- [ ] **ST-0.1.2:** Konfigurasi CSS custom properties Light (`#F7F2EC`, `#EFE7DD`, `#F2D6D3`, `#1B1615`, `#9E1F2E`) dan Dark (`#120E0E`, `#1D1716`, `#2B1D1E`, `#F2EAE1`, `#E05A68`) di `src/app/globals.css`, serta `ThemeProvider` (`[data-theme="light" | "dark"]`).
+- [x] **ST-0.1.2:** Konfigurasi CSS custom properties Light (`#F7F2EC`, `#EFE7DD`, `#F2D6D3`, `#1B1615`, `#9E1F2E`) dan Dark (`#120E0E`, `#1D1716`, `#2B1D1E`, `#F2EAE1`, `#E05A68`) di `src/app/globals.css`, serta `ThemeProvider` (`[data-theme="light" | "dark"]`).
   - *Milestone:* Pergantian tema Light/Dark memperbarui seluruh token warna tanpa *flash of unstyled content* dan lolos kontras WCAG AA (`>= 4.5:1`).
-- [ ] **ST-0.1.3:** Pasang tipografi `Switzer` (`next/font/local`), `Newsreader` italic (`next/font/google`), dan `Geist Mono` (`tabular-nums`) plus helper format mata uang `formatIdr()` di `src/lib/format.ts`.
+- [x] **ST-0.1.3:** Pasang tipografi `Switzer` (`next/font/local`), `Newsreader` italic (`next/font/google`), dan `Geist Mono` (`tabular-nums`) plus helper format mata uang `formatIdr()` di `src/lib/format.ts`.
   - *Milestone:* Font ter-render tanpa fallback ke sistem default dan seluruh angka harga/jam memakai `tabular-nums`.
-- [ ] **ST-0.1.4:** Bangun kamus bilingual `ID / EN` (`src/lib/i18n/dictionaries.ts`) dan `LocaleProvider` untuk navigasi, status order, email, dan error form.
+- [x] **ST-0.1.4:** Bangun kamus bilingual `ID / EN` (`src/lib/i18n/dictionaries.ts`) dan `LocaleProvider` untuk navigasi, status order, email, dan error form.
   - *Milestone:* Toggle `ID / EN` mengubah teks UI secara menyeluruh dan nol karakter em-dash (`—` / `–`) lolos dalam audit string.
 
 ### T0.2: Database Schema, Constraint Anti-Double-Booking & Storage Privat
 
 **Milestone Task (`M1.2`):** Skema database PostgreSQL (Supabase), ekstensi `btree_gist`, constraint eksklusi `SlotHold`, bucket Storage privat, dan seed data awal aktif serta teruji.
 
-- [ ] **ST-0.2.1:** Buat skema ORM (`prisma/schema.prisma` atau `src/db/schema.ts`) untuk `User`, `ServicePackage`, `Order`, `OrderItem`, `SlotHold`, `PaymentProof`, `ReferenceImage`, `WorkingSchedule`, `BlockedWindow`, dan `LookbookItem`.
+- [x] **ST-0.2.1:** Buat skema ORM (`prisma/schema.prisma` atau `src/db/schema.ts`) untuk `User`, `ServicePackage`, `Order`, `OrderItem`, `SlotHold`, `PaymentProof`, `ReferenceImage`, `WorkingSchedule`, `BlockedWindow`, dan `LookbookItem`.
   - *Milestone:* Migrasi database berjalan bersih ke instance PostgreSQL Supabase tanpa error relasi/foreign key.
-- [ ] **ST-0.2.2:** Tambahkan migrasi SQL `CREATE EXTENSION IF NOT EXISTS btree_gist;` dan exclusion constraint `EXCLUDE USING gist (tstzrange(start_at, end_at) WITH &&) WHERE (lock_state IN ('HELD', 'CONFIRMED'))` pada `SlotHold`.
+- [x] **ST-0.2.2:** Tambahkan migrasi SQL `CREATE EXTENSION IF NOT EXISTS btree_gist;` dan exclusion constraint `EXCLUDE USING gist (tstzrange(start_at, end_at) WITH &&) WHERE (lock_state IN ('HELD', 'CONFIRMED'))` pada `SlotHold`.
   - *Milestone:* Percobaan insert dua `SlotHold` bertumpuk di database secara langsung ditolak oleh constraint PostgreSQL.
 - [ ] **ST-0.2.3:** Konfigurasi Supabase Auth (Email/Password + Google OAuth opsional + role `CLIENT | ADMIN`) dan dua bucket Storage privat (`payment-proofs`, `booking-references`) dengan aturan validasi MIME (`jpeg/png/webp`, max `5 MB`).
   - *Milestone:* Upload dan unduh via *short-lived signed URL* hanya berhasil untuk pemilik order atau user ber-role `ADMIN`.
@@ -78,44 +78,44 @@ Track ini berfokus pada seluruh pengalaman publik, estetika gabungan **Sonder Ta
 
 **Milestone Task (`M2.1`):** Sistem smooth scroll `Lenis` + `GSAP ScrollTrigger` aktif terisolasi, *4-corner navigation* satu baris di desktop dan drawer aksesibel di mobile, serta transisi/loader bekerja mulus pada `60 fps`.
 
-- [ ] **ST-A.1.1:** Setup registrasi plugin GSAP (`ScrollTrigger`, `SplitText`, `CustomEase` *"Sweep & Settle"*) di `src/lib/gsap.ts` dan wrapper `SmoothScroll` (`lenis/react` synced ke `gsap.ticker`, `lagSmoothing(0)`).
+- [x] **ST-A.1.1:** Setup registrasi plugin GSAP (`ScrollTrigger`, `SplitText`, `CustomEase` *"Sweep & Settle"*) di `src/lib/gsap.ts` dan wrapper `SmoothScroll` (`lenis/react` synced ke `gsap.ticker`, `lagSmoothing(0)`).
   - *Milestone:* Scroll halus berjalan di seluruh halaman tanpa konflik event listener dan otomatis mati pada `prefers-reduced-motion: reduce`.
-- [ ] **ST-A.1.2:** Bangun `CornerNav` (`<= 72px` desktop) berisi brand, tautan Lookbook, Packages, Track Ticket (`/track`), toggle `ID / EN`, toggle `Light / Dark`, tombol login/panel user, dan pemicu `Cart (n)`, plus mobile menu overlay dengan *focus trap* dan tombol `Escape`.
+- [x] **ST-A.1.2:** Bangun `CornerNav` (`<= 72px` desktop) berisi brand, tautan Lookbook, Packages, Track Ticket (`/track`), toggle `ID / EN`, toggle `Light / Dark`, tombol login/panel user, dan pemicu `Cart (n)`, plus mobile menu overlay dengan *focus trap* dan tombol `Escape`.
   - *Milestone:* Navigasi tampil 1 baris rapi pada `1024px-1440px` dan seluruh target tap di `390px` berukuran `>= 44x44px`.
-- [ ] **ST-A.1.3:** Implementasikan loader sesi awal singkat (`<= 1.6s`) yang menyatu mulus ke frame hero pertama serta halaman `/404` bertema editorial atelier.
+- [x] **ST-A.1.3:** Implementasikan loader sesi awal singkat (`<= 1.6s`) yang menyatu mulus ke frame hero pertama serta halaman `/404` bertema editorial atelier.
   - *Milestone:* Waktu tunggu loader tidak melebihi `1.6s`, terlewati otomatis pada `reduced-motion`, dan `/404` menampilkan navigasi kembali ke beranda.
 
 ### TA.2: Split-Frame Hero & Three.js Silk-Pigment Shader
 
 **Milestone Task (`M2.2`):** Komponen `SplitHero` (`min-h-[100dvh]`) dan `SilkPigmentCanvas` tampil lengkap pada *first viewport* desktop & mobile dengan fallback poster statis penuh.
 
-- [ ] **ST-A.2.1:** Buat komponen `SplitHero` (`Noho`-inspired split frame 1px): kiri berisi 1 eyebrow (`1/3`), `H1` maksimal 2 baris (`Switzer`), subtext `<= 20 kata`, dan 1 CTA utama konsisten (`Reservasi Jadwal` / `Book Session`); kanan berisi bingkai potret editorial.
+- [x] **ST-A.2.1:** Buat komponen `SplitHero` (`Noho`-inspired split frame 1px): kiri berisi 1 eyebrow (`1/3`), `H1` maksimal 2 baris (`Switzer`), subtext `<= 20 kata`, dan 1 CTA utama konsisten (`Reservasi Jadwal` / `Book Session`); kanan berisi bingkai potret editorial.
   - *Milestone:* Pada viewport `1440x900` dan `390x844`, judul, subtext, CTA, dan visual utama terlihat penuh tanpa perlu scroll.
-- [ ] **ST-A.2.2:** Bangun shader Three.js `SilkPigmentCanvas` (`THREE.Timer`, palet `#F7F2EC`, `#F2D6D3`, `#9E1F2E` / mode Dark) di balik potret kanan dengan cap `dpr <= 2`, jeda otomatis via `IntersectionObserver` dan `visibilitychange`, serta `dispose()` penuh saat unmount.
+- [x] **ST-A.2.2:** Bangun shader Three.js `SilkPigmentCanvas` (`THREE.Timer`, palet `#F7F2EC`, `#F2D6D3`, `#9E1F2E` / mode Dark) di balik potret kanan dengan cap `dpr <= 2`, jeda otomatis via `IntersectionObserver` dan `visibilitychange`, serta `dispose()` penuh saat unmount.
   - *Milestone:* Chrome Performance & memory snapshot menunjukkan 0 memory leak saat navigasi dan loop berhenti otomatis saat offscreen.
-- [ ] **ST-A.2.3:** Terapkan animasi intro `SplitText` hero (`useGSAP` scoped) dan fallback poster gambar statis penuh untuk `prefers-reduced-motion: reduce` atau perangkat tanpa dukungan WebGL.
+- [x] **ST-A.2.3:** Terapkan animasi intro `SplitText` hero (`useGSAP` scoped) dan fallback poster gambar statis penuh untuk `prefers-reduced-motion: reduce` atau perangkat tanpa dukungan WebGL.
   - *Milestone:* Mematikan JS/WebGL atau mengaktifkan `prefers-reduced-motion` tetap menampilkan hero yang utuh dan kontras `>= 4.5:1`.
 
 ### TA.3: Editorial Sections, Lookbook Index & Package Chapters
 
 **Milestone Task (`M2.3`):** Seluruh section landing page (`/`) serta halaman `/lookbook` dan `/packages` tersusun tanpa pengulangan layout family dan terhubung ke state keranjang klien.
 
-- [ ] **ST-A.3.1:** Bangun section **Lookbook Index** (`Obys/Sonder`-inspired) lengkap dengan filter kategori gaya (*All, Bridal, Soft Glam, Graduation, Editorial*) dan floating cursor image preview (`gsap.quickTo` di desktop, inline thumbnail `64x80px` di mobile `< 768px`).
+- [x] **ST-A.3.1:** Bangun section **Lookbook Index** (`Obys/Sonder`-inspired) lengkap dengan filter kategori gaya (*All, Bridal, Soft Glam, Graduation, Editorial*) dan floating cursor image preview (`gsap.quickTo` di desktop, inline thumbnail `64x80px` di mobile `< 768px`).
   - *Milestone:* Filter bekerja instan tanpa reload halaman dan pratinjau mengikuti kursor mulus tanpa *layout thrashing*.
-- [ ] **ST-A.3.2:** Bangun section **Sticky Narrative: Static Packages** (ringkasan durasi/aturan booking sticky di kiri + daftar baris paket tetap dengan tombol `+ Tambah ke Keranjang` di kanan) dan halaman detail `/packages`.
+- [x] **ST-A.3.2:** Bangun section **Sticky Narrative: Static Packages** (ringkasan durasi/aturan booking sticky di kiri + daftar baris paket tetap dengan tombol `+ Tambah ke Keranjang` di kanan) dan halaman detail `/packages`.
   - *Milestone:* Setiap paket menampilkan harga `IDR`, durasi menit, cakupan layanan, serta langsung memperbarui jumlah item di `CartDrawer`.
-- [ ] **ST-A.3.3:** Bangun section **Horizontal Filmstrip: Studio Atmosphere & Ritual** (`Sonder`-inspired: hygiene, studio/home kit, foto referensi, penguncian jam pasti) dengan `GSAP ScrollTrigger` pin di desktop dan native `scroll-snap` di mobile.
+- [x] **ST-A.3.3:** Bangun section **Horizontal Filmstrip: Studio Atmosphere & Ritual** (`Sonder`-inspired: hygiene, studio/home kit, foto referensi, penguncian jam pasti) dengan `GSAP ScrollTrigger` pin di desktop dan native `scroll-snap` di mobile.
   - *Milestone:* Pin dimulai tepat di `top top` pada desktop tanpa setengah slide terpotong, dan dapat digeser mulus dengan sentuhan jari di `390px`.
-- [ ] **ST-A.3.4:** Bangun section **Testimonials Band** (kutipan maksimal 3 baris dalam `Newsreader` italic + foto avatar nyata) dan **Footer Finale** penuh (giant CTA `Reservasi Jadwal` / `Book Session`, jam studio, tautan `/track`, colophon).
+- [x] **ST-A.3.4:** Bangun section **Testimonials Band** (kutipan maksimal 3 baris dalam `Newsreader` italic + foto avatar nyata) dan **Footer Finale** penuh (giant CTA `Reservasi Jadwal` / `Book Session`, jam studio, tautan `/track`, colophon).
   - *Milestone:* Audit copy dan layout memastikan maksimal 1 eyebrow per 3 section, nol em-dash, dan tidak ada 2 layout family identik.
 
 ### TA.4: Audit Awwwards, Aksesibilitas & Performa Track A
 
 **Milestone Task (`M2.4`):** Halaman publik Track A lulus audit teknis dan visual sebelum diintegrasikan ke release akhir.
 
-- [ ] **ST-A.4.1:** Jalankan audit `@axe-core/playwright` + keyboard tab test pada halaman `/`, `/lookbook`, dan `/packages` di mode Light maupun Dark serta bahasa `ID` dan `EN`.
+- [x] **ST-A.4.1:** Jalankan audit `@axe-core/playwright` + keyboard tab test pada halaman `/`, `/lookbook`, dan `/packages` di mode Light maupun Dark serta bahasa `ID` dan `EN`.
   - *Milestone:* `0` pelanggaran axe kategori *critical* atau *serious* dan seluruh stop fokus terlihat dengan ring warna aksen.
-- [ ] **ST-A.4.2:** Uji produksi build (`npm run build && npm start`) untuk LCP mobile `< 2.5s`, CLS `< 0.05`, `0` horizontal overflow di `390px`, dan `0` teks tersembunyi pada `prefers-reduced-motion`.
+- [x] **ST-A.4.2:** Uji produksi build (`npm run build && npm start`) untuk LCP mobile `< 2.5s`, CLS `< 0.05`, `0` horizontal overflow di `390px`, dan `0` teks tersembunyi pada `prefers-reduced-motion`.
   - *Milestone:* Laporan performa dan tangkapan layar desktop (`1440px`) + mobile (`390px`) memenuhi seluruh ambang batas di `DESIGN.md`.
 
 ---
@@ -128,9 +128,9 @@ Track ini membangun seluruh transaksi klien: keranjang multi-paket satu tanggal,
 
 **Milestone Task (`M3.1`):** Klien dapat menambah, mengubah kuantitas, atau menghapus beberapa paket untuk satu sesi acara dari halaman mana saja, lengkap dengan kalkulasi total harga `IDR` dan total durasi pengerjaan.
 
-- [ ] **ST-B.1.1:** Buat state store keranjang (`localStorage`-persisted + sinkronisasi SSR-safe) di `src/lib/cart/cart-store.ts` yang menyimpan daftar `packageId`, `quantity`, total harga `IDR`, dan total durasi menit.
+- [x] **ST-B.1.1:** Buat state store keranjang (`localStorage`-persisted + sinkronisasi SSR-safe) di `src/lib/cart/cart-store.ts` yang menyimpan daftar `packageId`, `quantity`, total harga `IDR`, dan total durasi menit.
   - *Milestone:* Reload browser tidak menghilangkan isi keranjang dan total durasi/harga selalu terhitung akurat.
-- [ ] **ST-B.1.2:** Bangun komponen `CartDrawer` menggunakan `motion/react` (`useReducedMotion`) dengan kontrol `+ / -` kuantitas, hapus item, ringkasan durasi, dan tombol CTA menuju `/book`.
+- [x] **ST-B.1.2:** Bangun komponen `CartDrawer` menggunakan `motion/react` (`useReducedMotion`) dengan kontrol `+ / -` kuantitas, hapus item, ringkasan durasi, dan tombol CTA menuju `/book`.
   - *Milestone:* Drawer dapat dibuka/tutup lewat keyboard (`Escape`), focus kembali ke pemicu, dan memblokir tombol checkout jika keranjang kosong.
 
 ### TB.2: Halaman Checkout, Studio/Home Service & Upload Foto Referensi (`/book`)
