@@ -8,7 +8,7 @@ import { playEnter, playLeave } from "./transition";
 import { prefersReducedMotion } from "./env";
 
 export { onScroll, scrollState, scrollToTarget, stopScroll, startScroll } from "./scroll";
-export { setTransition } from "./transition";
+export { clearCurtain, setTransition } from "./transition";
 export { setLoaderFormat, setLoaderExit } from "./loader";
 export { ease, isTouch, isMobile, prefersReducedMotion } from "./env";
 

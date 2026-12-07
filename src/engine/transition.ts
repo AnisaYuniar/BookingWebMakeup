@@ -54,3 +54,13 @@ export const playEnter = () => {
   if (!el) return Promise.resolve();
   return Promise.resolve(pick().enter(el));
 };
+
+export const clearCurtain = () => {
+  const el = curtain();
+  if (!el) return;
+  const panel = el.querySelector(".curtain__panel");
+  gsap.killTweensOf(el);
+  if (panel) gsap.killTweensOf(panel);
+  gsap.set(el, { autoAlpha: 0 });
+  if (panel) gsap.set(panel, { yPercent: -100 });
+};
