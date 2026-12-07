@@ -1,0 +1,264 @@
+{
+  "skills": {
+    "awwwards": {
+      "commit": "86a4076e6ce3d4587fded76fbb6919388cfc1d1f",
+      "computedHash": "da8296ba0b1432159ce23330d73e38618e796dc3d235d3a7325d12a194a4ce92",
+      "skillPath": "awwwards/SKILL.md",
+      "source": "juliobsz/skills",
+      "sourceType": "github"
+    },
+    "awwwards-animations": {
+      "commit": "c92d00b1e09a510120f6d61957ab7cb10d82c14f",
+      "computedHash": "09697f61e14bdad907300271b903d04dee9700b45bc5529cd9844e5125bab26f",
+      "skillPath": "SKILL.md",
+      "source": "DevMartinese/awwwards-animations-skill",
+      "sourceType": "github"
+    },
+    "brainstorming": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "a7424777b7f81e3eb9b4556d29fe233553736d8255780d3e1feea190fef61fef",
+      "skillPath": "skills/brainstorming/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "build-awwwards-quality-sites": {
+      "commit": "f66477f9e173bfb3b14af52dcbdb685298b86afb",
+      "computedHash": "8a661b539323c08d28ece1b242de7285403469bfc0a09028f783cfc9338dcae6",
+      "skillPath": "agent-skills/web-design/build-awwwards-quality-sites/SKILL.md",
+      "source": "MengTo/Skills",
+      "sourceType": "github"
+    },
+    "bunshin": {
+      "commit": "a22540b623590505879d6489dd03d7f3072bce05",
+      "computedHash": "cc62242683e6301ccaa9f6cc56c8f4b0b47b922f418f4956d03fb955abfd3f2c",
+      "skillPath": "skills/bunshin/SKILL.md",
+      "source": "AThevon/genjutsu",
+      "sourceType": "github"
+    },
+    "cast": {
+      "commit": "a22540b623590505879d6489dd03d7f3072bce05",
+      "computedHash": "824273d00f4d422cc9f80013ea30b21d87f58eb743434a2e53c274cc8be97652",
+      "skillPath": "skills/cast/SKILL.md",
+      "source": "AThevon/genjutsu",
+      "sourceType": "github"
+    },
+    "design-dna": {
+      "commit": "593e39bc9e3652734653bd75544a333d7d43615e",
+      "computedHash": "8a4b3f7999fed6d1ef1f713f5efb1dbda197df093acbb52e6403afca201fbde9",
+      "skillPath": "SKILL.md",
+      "source": "zanwei/design-dna",
+      "sourceType": "github"
+    },
+    "diagnosing-superpowers": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "44d0295c3d59d6418f80c96e40d8e7b7ece99513ab6e63e5d04b1cf87cc5bbab",
+      "skillPath": "skills/diagnosing-superpowers/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "diagram-design": {
+      "commit": "bba73a8115d619bf7b48256b1bf81d5351f26463",
+      "computedHash": "4dc966c13ec0e84cbfc4b931d9f110d1230a26aadb53e7448710e9f1fc670b0c",
+      "skillPath": "skills/diagram-design/SKILL.md",
+      "source": "cathrynlavery/diagram-design",
+      "sourceType": "github"
+    },
+    "dispatching-parallel-agents": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "d799e464fdfb0edc80b3b7ad7cce03e64ee07fc5db231c988688a81438503659",
+      "skillPath": "skills/dispatching-parallel-agents/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "executing-plans": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "58b364f6e3f64602c7cfd0b34ceaad9de95d41fe7e4b46b274843ba19fc01ccc",
+      "skillPath": "skills/executing-plans/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "finishing-a-development-branch": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "7e24d821d45b8f10773edd9f1a4be2fac90eedae4f8fc8e70e34e27e44d3f3c0",
+      "skillPath": "skills/finishing-a-development-branch/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "gsap-core": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "dfc8ba849fa8b81c8cc60964ee2a5fa8db4b2a2611801cf549a5b267b8284fa5",
+      "skillPath": "skills/gsap-core/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-frameworks": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "25f2f1f85c3d7a6431623c50e894af58213cc96d4e6660564be80ca011b883f6",
+      "skillPath": "skills/gsap-frameworks/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-performance": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "4dd4382cad329927a248fbe55c426901f2bf4f5c598db6ef5ec38c19861b829f",
+      "skillPath": "skills/gsap-performance/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-plugins": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "328b52a98e9704c0349ba2cee23a6a92376c06b6b1fd3e60e5c20395b55e25e8",
+      "skillPath": "skills/gsap-plugins/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-react": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "35fd08f2cbfc945f1a8cdd39e232882a19e27781a4043ee1bc71f65432f03389",
+      "skillPath": "skills/gsap-react/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-scrolltrigger": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "c29c5a0fb1506a7f577fe68282eafc6df14b8d2b8ecd24f1f05836f5a0957b67",
+      "skillPath": "skills/gsap-scrolltrigger/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-timeline": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "622140f48b7aa6bcf2f4d4c050b8fa20effa533688a1650854f5ffc1be169a0b",
+      "skillPath": "skills/gsap-timeline/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-utils": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "d05b56284eea0118d481b8c673aff27cae66199282995bfe78315785f561002d",
+      "skillPath": "skills/gsap-utils/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "2c8eadfe116fd49e53ac8bc7e0b90495758335e5",
+      "computedHash": "aa961604eb0ff06cbb77a93957b8cdf3d250a9effcd76ef034f8504ef668a340",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
+    "motion-design": {
+      "commit": "d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb",
+      "computedHash": "be5bc38a720ec04b0c78ebf33b30e2bc8fde2d0cb3c5d4f37d383059d341802f",
+      "skillPath": "skills/motion-design/SKILL.md",
+      "source": "LottieFiles/motion-design-skill",
+      "sourceType": "github"
+    },
+    "paint": {
+      "commit": "a22540b623590505879d6489dd03d7f3072bce05",
+      "computedHash": "222d5a1dd5df8a785095a57508cc7dd590eb31373361a7b149bbccf106338666",
+      "skillPath": "skills/paint/SKILL.md",
+      "source": "AThevon/genjutsu",
+      "sourceType": "github"
+    },
+    "ponytail": {
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
+      "skillPath": "skills/ponytail/SKILL.md",
+      "source": "dietrichgebert/ponytail",
+      "sourceType": "github"
+    },
+    "receiving-code-review": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "528d336858d6f7d22cfcb887a249409ce682cb7d37a939cb15a82f2576a35876",
+      "skillPath": "skills/receiving-code-review/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "requesting-code-review": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "32bcc25e8c3315d0150f646ee0067c9d4bfbc7719c34012db9c202e17cce8a14",
+      "skillPath": "skills/requesting-code-review/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "setup-matt-pocock-skills": {
+      "commit": "3e16bfae7f8810fc16e49adce5e7fe0773c79762",
+      "computedHash": "0d2b7c2a7568994b4243ed68a3c00e21997fe961907830a8a3a22e6dfa7b1a23",
+      "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "subagent-driven-development": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "da0ad5e635b6ff70c2b6dbf25e51ae6ca1cad6beebfc61a791195675468c492e",
+      "skillPath": "skills/subagent-driven-development/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "systematic-debugging": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "79ff0583175346e39431b0dc713b223edd1bd7a7ea2b6c8b78b2fb9a3fed6782",
+      "skillPath": "skills/systematic-debugging/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "test-driven-development": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "2782702b2cf69ace085ed30d067b6f8bfd2d777ad51770fc5bdae9cb5c1b5c04",
+      "skillPath": "skills/test-driven-development/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "threejs-animation": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "2686d953e17a59121254760b34b3af59c861a29fac28cd5f40f9b054e916ccfb",
+      "skillPath": "skills/threejs-animation/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "10c940056cce709c05df020b40e7113d62b3a30e",
+      "computedHash": "608f852279c8d796c1e59ddb5a020c1d4f50918d4fea47fe0a8bc6571729cf59",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "using-git-worktrees": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "b69324cb5e5ba5b846fc2ae2811616008dc6f19858245100e472713190d4c9e4",
+      "skillPath": "skills/using-git-worktrees/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "using-superpowers": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "6a9104fac7e16c3cec2bc118943aefd331cac35b4cfabd427cea4dc16337c6a5",
+      "skillPath": "skills/using-superpowers/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "verification-before-completion": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "09b0e3a4689c1c38a3b8fc6ef57a1d4165aa33c0013d546dbde9dd348941a319",
+      "skillPath": "skills/verification-before-completion/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "writing-plans": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "ef082ddb5354d736059397133b3682e8a0c85c57906affe47c9da354cbb7c91e",
+      "skillPath": "skills/writing-plans/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "writing-skills": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "50d87a4c2c6a9d60156ccfdbe844e0a11678968157e494a8a8c02377c273483a",
+      "skillPath": "skills/writing-skills/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
