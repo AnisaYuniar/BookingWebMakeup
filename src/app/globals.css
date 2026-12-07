@@ -13,6 +13,8 @@
   --accent-primary: #941B29;
   --accent-hover: #761420;
   --on-accent: #FDFBF8;
+  --bg-ethos: #5C111E;
+  --fg-ethos: #F7F2EC;
   --curtain-bg: #1B1615;
   --curtain-fg: #F7F2EC;
   --status-success: #235D3A;
@@ -50,6 +52,8 @@
   --accent-primary: #E05A68;
   --accent-hover: #EB7581;
   --on-accent: #120E0E;
+  --bg-ethos: #241115;
+  --fg-ethos: #F2EAE1;
   --curtain-bg: #0D0A0A;
   --curtain-fg: #F2EAE1;
   --status-success: #63B983;
@@ -67,6 +71,8 @@
   --color-accent: var(--accent-primary);
   --color-accent-hover: var(--accent-hover);
   --color-on-accent: var(--on-accent);
+  --color-ethos: var(--bg-ethos);
+  --color-ethos-fg: var(--fg-ethos);
   --color-hairline: var(--line-hairline);
   --font-sans: var(--font-switzer), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, serif;
@@ -270,6 +276,27 @@ html:not(.js) #loader,
 .nav-link-draw:focus-visible,
 .nav-link-draw[aria-current="page"] {
   background-size: 100% 1px;
+}
+
+/* Hand-drawn brush underline draw-in effect for Header Navigation */
+.sonder-nav-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: stroke-dashoffset 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+@media (hover: hover) {
+  .group:hover .sonder-nav-stroke {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.group:focus-visible .sonder-nav-stroke,
+.group[aria-current="page"] .sonder-nav-stroke {
+  stroke-dashoffset: 0;
+  opacity: 1;
 }
 
 .btn-roll {

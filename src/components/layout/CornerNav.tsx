@@ -3,27 +3,97 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Handbag, List, Moon, Sun, X } from "@phosphor-icons/react";
+import { List, Moon, Sun, X } from "@phosphor-icons/react";
 import { useTheme } from "@/lib/theme/ThemeProvider";
 import { useLocale } from "@/lib/i18n/context";
-import { useCart } from "@/lib/cart/cart-store";
+
+type NavItem = {
+  href: string;
+  label: string;
+  strokePath: string;
+};
+
+const LEFT_NAV: NavItem[] = [
+  {
+    href: "/",
+    label: "HOME",
+    strokePath: "M2 7 C 20 2, 46 2, 68 6",
+  },
+  {
+    href: "/lookbook",
+    label: "GALLERY",
+    strokePath: "M2 8 Q 22 2, 44 6 T 76 5 M12 10 Q 38 6, 62 9",
+  },
+  {
+    href: "/book",
+    label: "RESERVE",
+    strokePath: "M2 6 C 22 9, 52 2, 76 6",
+  },
+];
+
+const RIGHT_NAV: NavItem[] = [
+  {
+    href: "/about",
+    label: "ARTIST",
+    strokePath: "M2 6 Q 10 2, 18 6 T 34 6 T 50 6 T 66 6 T 76 5",
+  },
+  {
+    href: "/packages",
+    label: "STYLES",
+    strokePath: "M3 7 C 20 10, 42 2, 74 6",
+  },
+  {
+    href: "/login",
+    label: "MY BOOKINGS",
+    strokePath: "M2 8 Q 24 3, 50 7 T 78 5",
+  },
+];
+
+function SonderNavLink({
+  item,
+  active,
+}: {
+  item: NavItem;
+  active: boolean;
+}) {
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={`group relative inline-flex shrink-0 flex-col items-center py-2 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors hover:text-ink ${
+        active ? "font-semibold text-ink" : "font-medium text-ink/80"
+      }`}
+    >
+      <span>{item.label}</span>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 80 12"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute -bottom-0.5 left-0 h-3 w-full overflow-visible text-accent"
+      >
+        <path
+          d={item.strokePath}
+          pathLength={1}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="sonder-nav-stroke"
+        />
+      </svg>
+    </Link>
+  );
+}
 
 export function CornerNav() {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const { locale, dict, toggleLocale } = useLocale();
-  const { summary, openDrawer } = useCart();
   const [openPathname, setOpenPathname] = useState<string | null>(null);
   const mobileOpen = openPathname === pathname;
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
-
-  const navLinks = [
-    { href: "/lookbook", label: dict.nav.lookbook },
-    { href: "/packages", label: dict.nav.packages },
-    { href: "/about", label: dict.nav.about },
-    { href: "/track", label: dict.nav.track },
-  ];
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -40,125 +110,72 @@ export function CornerNav() {
   }, [mobileOpen]);
 
   const isCurrent = (href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+    href === "/"
+      ? pathname === "/"
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <header
-      className="fixed inset-x-0 top-0 z-50 border-b border-hairline bg-ground/90 backdrop-blur-md transition-colors duration-200"
+      className="fixed inset-x-0 top-0 z-50 border-b border-hairline bg-ground/85 backdrop-blur-md transition-colors duration-200"
       style={{ zIndex: "var(--z-header)" }}
     >
-      <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-4 px-5 md:px-10">
-        <Link
-          href="/"
-          aria-current={pathname === "/" ? "page" : undefined}
-          className="group inline-flex shrink-0 items-baseline gap-2 py-2 text-ink"
-        >
-          <span className="font-serif text-[1.25rem] italic leading-none tracking-[-0.01em] text-accent">
-            Nicha
-          </span>
-          <span className="hidden text-sm font-medium tracking-[0.06em] uppercase sm:inline">
-            Atelier
-          </span>
-        </Link>
-
+      <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-5 md:px-10">
+        {/* Symmetrical 3-left | centered italic Nicha | 3-right desktop bar */}
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-7 lg:flex"
+          className="hidden w-full grid-cols-[1fr_auto_1fr] items-center lg:grid"
         >
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={isCurrent(link.href) ? "page" : undefined}
-              className="nav-link-draw shrink-0 whitespace-nowrap py-1 text-sm font-medium tracking-[0.01em] text-ink/85 transition-colors hover:text-ink"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={toggleLocale}
-            title={
-              locale === "id"
-                ? "Switch language to English"
-                : "Ubah bahasa ke Indonesia"
-            }
-            className="hidden h-9 min-w-[44px] items-center justify-center rounded-full border border-hairline px-3 font-mono text-xs uppercase tracking-[0.08em] text-ink transition-colors hover:border-ink/40 sm:inline-flex"
-          >
-            <span className={locale === "id" ? "font-semibold text-accent" : "text-muted"}>
-              ID
-            </span>
-            <span className="mx-1 text-muted" aria-hidden="true">
-              /
-            </span>
-            <span className={locale === "en" ? "font-semibold text-accent" : "text-muted"}>
-              EN
-            </span>
-            <span className="sr-only">
-              {locale === "id"
-                ? " Switch language to English"
-                : " Ubah bahasa ke Indonesia"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-pressed={theme === "dark"}
-            aria-label={
-              theme === "dark"
-                ? dict.nav.switchThemeToLight
-                : dict.nav.switchThemeToDark
-            }
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-ink transition-colors hover:border-ink/40"
-          >
-            {theme === "dark" ? (
-              <Sun size={18} weight="regular" aria-hidden="true" />
-            ) : (
-              <Moon size={18} weight="regular" aria-hidden="true" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={openDrawer}
-            title={dict.cta.openCart}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-hairline px-3.5 text-sm font-medium text-ink transition-colors hover:border-ink/40"
-          >
-            <Handbag size={17} weight="regular" aria-hidden="true" />
-            <span className="hidden sm:inline">{dict.nav.cart}</span>
-            <span className="sr-only"> {dict.cta.openCart}</span>
-            <span
-              data-testid="cart-badge"
-              className="tabular-nums inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blush px-1.5 font-mono text-[11px] font-medium text-accent"
-            >
-              {summary.itemCount}
-            </span>
-          </button>
+          <div className="grid grid-cols-3 items-center justify-items-center gap-2">
+            {LEFT_NAV.map((item) => (
+              <SonderNavLink
+                key={item.href}
+                item={item}
+                active={isCurrent(item.href)}
+              />
+            ))}
+          </div>
 
           <Link
-            href="/book"
-            data-magnetic="0.2"
-            className="hidden h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-accent px-5 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover md:inline-flex"
+            href="/"
+            aria-label="Nicha Home"
+            aria-current={pathname === "/" ? "page" : undefined}
+            className="shrink-0 px-8 py-1 font-serif text-[2rem] italic leading-none tracking-[-0.015em] text-accent transition-opacity hover:opacity-80 xl:px-12 xl:text-[2.2rem]"
           >
-            {dict.cta.bookSession}
+            Nicha
           </Link>
 
-          <button
-            ref={menuBtnRef}
-            type="button"
-            onClick={() => setOpenPathname(pathname)}
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-nav-drawer"
-            aria-label={dict.nav.menu}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-ink lg:hidden"
-          >
-            <List size={19} weight="regular" aria-hidden="true" />
-          </button>
-        </div>
+          <div className="grid grid-cols-3 items-center justify-items-center gap-2">
+            {RIGHT_NAV.map((item) => (
+              <SonderNavLink
+                key={item.href}
+                item={item}
+                active={isCurrent(item.href)}
+              />
+            ))}
+          </div>
+        </nav>
+
+        {/* Mobile left italic wordmark + right hamburger */}
+        <Link
+          href="/"
+          aria-label="Nicha Home"
+          aria-current={pathname === "/" ? "page" : undefined}
+          className="shrink-0 py-1 font-serif text-[1.65rem] italic leading-none tracking-[-0.015em] text-accent lg:hidden"
+        >
+          Nicha
+        </Link>
+
+        <button
+          ref={menuBtnRef}
+          type="button"
+          onClick={() => setOpenPathname(pathname)}
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-nav-drawer"
+          aria-label={dict.nav.menu}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-ink lg:hidden"
+        >
+          <List size={19} weight="regular" aria-hidden="true" />
+        </button>
       </div>
 
       {mobileOpen ? (
@@ -173,9 +190,9 @@ export function CornerNav() {
             <Link
               href="/"
               onClick={() => setOpenPathname(null)}
-              className="font-serif text-2xl italic text-accent"
+              className="font-serif text-3xl italic text-accent"
             >
-              {dict.brand.name}
+              Nicha
             </Link>
             <button
               ref={closeBtnRef}
@@ -189,55 +206,45 @@ export function CornerNav() {
           </div>
 
           <nav aria-label="Mobile navigation" className="my-auto flex flex-col gap-5 py-8">
-            <Link
-              href="/"
-              onClick={() => setOpenPathname(null)}
-              className="text-3xl font-medium tracking-[-0.02em] text-ink"
-            >
-              {dict.nav.home}
-            </Link>
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setOpenPathname(null)}
-                className="text-3xl font-medium tracking-[-0.02em] text-ink"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {[...LEFT_NAV, ...RIGHT_NAV].map((item) => {
+              const active = isCurrent(item.href);
+              return (
+                <Link
+                  key={item.href + item.label}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setOpenPathname(null)}
+                  className={`font-serif text-3xl uppercase tracking-[0.04em] ${
+                    active ? "italic text-accent" : "text-ink"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
-          <div className="flex flex-col gap-4 border-t border-hairline pt-6">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-[0.08em] text-muted">
-                {locale === "id" ? "Bahasa & Tema" : "Language & Theme"}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={toggleLocale}
-                  className="h-10 rounded-full border border-hairline px-4 font-mono text-xs uppercase tracking-[0.08em]"
-                >
-                  {locale.toUpperCase()}
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-hairline px-4 text-xs font-medium"
-                >
-                  {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-                  <span>{theme === "dark" ? "Light" : "Dark"}</span>
-                </button>
-              </div>
+          <div className="flex items-center justify-between border-t border-hairline pt-6">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-muted">
+              {locale === "id" ? "Bahasa & Tema" : "Language & Theme"}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleLocale}
+                className="h-10 rounded-full border border-hairline px-4 font-mono text-xs uppercase tracking-[0.08em]"
+              >
+                {locale.toUpperCase()}
+              </button>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-hairline px-4 text-xs font-medium"
+              >
+                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+                <span>{theme === "dark" ? "Light" : "Dark"}</span>
+              </button>
             </div>
-            <Link
-              href="/book"
-              onClick={() => setOpenPathname(null)}
-              className="inline-flex h-12 items-center justify-center rounded-full bg-accent text-sm font-medium text-on-accent"
-            >
-              {dict.cta.bookSession}
-            </Link>
           </div>
         </div>
       ) : null}

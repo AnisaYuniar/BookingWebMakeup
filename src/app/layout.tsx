@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 import { LocaleProvider } from "@/lib/i18n/context";
 import { CartProvider } from "@/lib/cart/cart-store";
 import { CornerNav } from "@/components/layout/CornerNav";
+import { CornerUtilityPill } from "@/components/layout/CornerUtilityPill";
 import { CartDrawerHost } from "@/components/cart/CartDrawerHost";
 import { FooterFinale } from "@/components/layout/FooterFinale";
 import { Motion } from "@/components/Motion";
@@ -117,6 +118,7 @@ export default function RootLayout({
           <LocaleProvider>
             <CartProvider>
               <CornerNav />
+              <CornerUtilityPill />
               <CartDrawerHost />
               <main id="main" tabIndex={-1} className="pt-[68px]">
                 {children}

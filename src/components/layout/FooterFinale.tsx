@@ -31,7 +31,7 @@ export function FooterFinale() {
                 <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
               <Link
-                href="/track"
+                href="/book#track"
                 className="inline-flex h-12 items-center rounded-full border border-ink/25 px-6 text-sm font-medium text-ink transition-colors hover:border-ink"
               >
                 {dict.footer.trackTicketLabel} {dict.nav.track}
@@ -74,13 +74,25 @@ export function FooterFinale() {
                   </li>
                 </ul>
               </div>
-              <div className="text-xs text-muted">
-                <a
-                  href={`mailto:${site.email}`}
-                  className="nav-link-draw text-ink"
-                >
-                  {site.email}
-                </a>
+              <div className="space-y-1 text-xs text-muted">
+                <p>
+                  <a
+                    href={site.whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="nav-link-draw text-ink"
+                  >
+                    WhatsApp {site.whatsappDisplay}
+                  </a>
+                </p>
+                <p>
+                  <a
+                    href={`mailto:${site.email}`}
+                    className="nav-link-draw text-ink"
+                  >
+                    {site.email}
+                  </a>
+                </p>
               </div>
             </div>
           </div>
@@ -96,7 +108,7 @@ export function FooterFinale() {
               rel="noopener noreferrer"
               className="nav-link-draw text-ink"
             >
-              Instagram
+              {site.instagramHandle}
             </a>
           </p>
         </div>

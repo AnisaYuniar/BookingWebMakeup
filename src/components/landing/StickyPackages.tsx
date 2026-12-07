@@ -12,6 +12,8 @@ import { SplitHeadline } from "@/components/motion/SplitHeadline";
 export function StickyPackages() {
   const { locale, dict } = useLocale();
   const { addPackage } = useCart();
+  const mainPackages = servicePackages.filter((pkg) => !pkg.isAddOn);
+  const addOnPackages = servicePackages.filter((pkg) => pkg.isAddOn);
 
   return (
     <section className="border-t border-hairline bg-surface/65">
@@ -44,7 +46,7 @@ export function StickyPackages() {
 
         <div className="lg:col-span-7">
           <div className="divide-y divide-hairline border-y border-hairline">
-            {servicePackages.map((pkg) => {
+            {mainPackages.map((pkg) => {
               const name = locale === "id" ? pkg.nameId : pkg.nameEn;
               const desc = locale === "id" ? pkg.descriptionId : pkg.descriptionEn;
               const includes = locale === "id" ? pkg.includesId : pkg.includesEn;
@@ -106,6 +108,44 @@ export function StickyPackages() {
               );
             })}
           </div>
+
+          {addOnPackages.length > 0 ? (
+            <div className="mt-10 border border-hairline bg-ground/70 p-6">
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">
+                {dict.categories.ADD_ON}
+              </p>
+              <div className="mt-4 divide-y divide-hairline">
+                {addOnPackages.map((addon) => {
+                  const name = locale === "id" ? addon.nameId : addon.nameEn;
+                  const desc = locale === "id" ? addon.descriptionId : addon.descriptionEn;
+                  return (
+                    <div
+                      key={addon.id}
+                      className="flex flex-col justify-between gap-4 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-baseline gap-3">
+                          <h3 className="text-lg font-medium text-ink">{name}</h3>
+                          <span className="font-mono text-sm font-medium tabular-nums text-accent">
+                            {formatIdr(addon.priceIdr)}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-muted">{desc}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => addPackage(addon.id, true)}
+                        className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-ink/25 bg-surface px-4 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
+                      >
+                        <Plus size={14} aria-hidden="true" />
+                        <span>{dict.cta.addToCart}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
     </section>

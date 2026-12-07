@@ -2,19 +2,36 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { boot, cleanup, enter, leave, onPage, type PageFn } from "./index";
+import {
+  boot,
+  cleanup,
+  clearCurtain,
+  enter,
+  leave,
+  onPage,
+  startScroll,
+  type PageFn,
+} from "./index";
 
 export function Engine({ setup }: { setup?: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const mode = useRef<"idle" | "push" | "pop">("idle");
   const first = useRef(true);
+  const rescueTimer = useRef<number | null>(null);
 
   useEffect(() => {
     void boot(setup);
   }, [setup]);
 
   useEffect(() => {
+    const clearRescue = () => {
+      if (rescueTimer.current !== null) {
+        window.clearTimeout(rescueTimer.current);
+        rescueTimer.current = null;
+      }
+    };
+
     const onClick = async (e: MouseEvent) => {
       if (
         e.defaultPrevented ||
@@ -47,13 +64,23 @@ export function Engine({ setup }: { setup?: () => void }) {
         router.prefetch(href);
         await leave();
         cleanup();
+        clearRescue();
+        rescueTimer.current = window.setTimeout(() => {
+          mode.current = "idle";
+          clearCurtain();
+          startScroll();
+        }, 2000);
         router.push(href, { scroll: false });
       } catch {
+        clearRescue();
         mode.current = "idle";
+        clearCurtain();
+        startScroll();
       }
     };
 
     const onPop = () => {
+      clearRescue();
       mode.current = "pop";
       cleanup();
     };
@@ -61,14 +88,20 @@ export function Engine({ setup }: { setup?: () => void }) {
     document.addEventListener("click", onClick, true);
     window.addEventListener("popstate", onPop);
     return () => {
+      clearRescue();
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("popstate", onPop);
     };
   }, [router]);
 
   useEffect(() => {
+    if (rescueTimer.current !== null) {
+      window.clearTimeout(rescueTimer.current);
+      rescueTimer.current = null;
+    }
     if (first.current) {
       first.current = false;
+      clearCurtain();
       return;
     }
     const pop = mode.current === "pop";

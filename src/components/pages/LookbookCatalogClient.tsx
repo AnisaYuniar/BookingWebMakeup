@@ -11,10 +11,8 @@ import { SplitHeadline } from "@/components/motion/SplitHeadline";
 
 const CATEGORIES: Array<"ALL" | PackageCategory> = [
   "ALL",
-  "BRIDAL",
-  "GRADUATION",
-  "EDITORIAL",
-  "PARTY",
+  "REGULAR",
+  "SPECIAL_OCCASION",
 ];
 
 export function LookbookCatalogClient() {

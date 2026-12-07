@@ -4,7 +4,10 @@ export const site = {
   name: "Make Up by Nicha",
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://127.0.0.1:4400",
   email: "hello@makeupbynicha.studio",
-  instagram: "https://instagram.com/makeupbynicha.studio",
+  instagram: "https://instagram.com/makeup.bynicha",
+  instagramHandle: "@makeup.bynicha",
+  whatsappDisplay: "0858-8000-1993",
+  whatsappHref: "https://wa.me/6285880001993",
   location: {
     id: "Kemang, Jakarta Selatan (By Appointment)",
     en: "Kemang, South Jakarta (By Appointment)",
