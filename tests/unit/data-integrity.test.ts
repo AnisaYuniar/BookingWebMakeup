@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { lookbookItems } from "@/data/lookbook";
 import { servicePackages } from "@/data/packages";
+import { heroMosaicTiles, styleShowcaseRows } from "@/data/showcase";
 import { site } from "@/data/site";
 import { testimonials } from "@/data/testimonials";
 
@@ -12,10 +13,24 @@ const BANNED_COPY =
 describe("typed landing data integrity", () => {
   it("links every lookbook item to an active service package slug", () => {
     const packageIds = new Set(servicePackages.map((p) => p.id));
-    expect(servicePackages.length).toBeGreaterThanOrEqual(4);
+    expect(servicePackages.length).toBe(8);
     expect(lookbookItems.length).toBeGreaterThanOrEqual(4);
     for (const look of lookbookItems) {
       expect(packageIds.has(look.packageId)).toBe(true);
+    }
+
+    const expectedPrices: Record<string, number> = {
+      "pkg-graduation": 275000,
+      "pkg-wedding-guest": 200000,
+      "pkg-gradu-family": 200000,
+      "pkg-prom-party": 300000,
+      "pkg-sweet-seventeen": 325000,
+      "pkg-engagement-prewed": 400000,
+      "pkg-addon-hairdo": 150000,
+      "pkg-addon-softlens": 50000,
+    };
+    for (const [id, price] of Object.entries(expectedPrices)) {
+      expect(servicePackages.find((p) => p.id === id)?.priceIdr).toBe(price);
     }
   });
 
@@ -27,6 +42,12 @@ describe("typed landing data integrity", () => {
       ...servicePackages.map((p) => p.imageUrl),
       ...lookbookItems.map((l) => l.imageUrl),
       ...testimonials.map((t) => t.avatarSrc),
+      ...heroMosaicTiles.map((t) => t.imageSrc),
+      ...styleShowcaseRows.flatMap((r) => [
+        r.leftImage.src,
+        r.rightImage.src,
+        ...r.avatars,
+      ]),
     ];
 
     for (const rel of paths) {
@@ -40,6 +61,8 @@ describe("typed landing data integrity", () => {
       site,
       servicePackages,
       lookbookItems,
+      heroMosaicTiles,
+      styleShowcaseRows,
       testimonials,
     });
     expect(serialized).not.toMatch(/[\u2013\u2014]/);

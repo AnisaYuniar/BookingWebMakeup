@@ -39,9 +39,9 @@ function CartProbe() {
       <span data-testid="blocked">{summary.totalBlockedMinutes}</span>
       <span data-testid="drawer">{isDrawerOpen ? "open" : "closed"}</span>
       <span data-testid="qty">{items[0]?.quantity ?? 0}</span>
-      <button onClick={() => addPackage("pkg-bridal-signature")}>add</button>
-      <button onClick={() => updateQuantity("pkg-bridal-signature", 2)}>inc</button>
-      <button onClick={() => removePackage("pkg-bridal-signature")}>rem</button>
+      <button onClick={() => addPackage("pkg-graduation")}>add</button>
+      <button onClick={() => updateQuantity("pkg-graduation", 2)}>inc</button>
+      <button onClick={() => removePackage("pkg-graduation")}>rem</button>
       <button onClick={closeDrawer}>close</button>
     </div>
   );
@@ -124,9 +124,9 @@ describe("Client Providers", () => {
 
     expect(container.querySelector('[data-testid="count"]')?.textContent).toBe("1");
     expect(container.querySelector('[data-testid="drawer"]')?.textContent).toBe("open");
-    expect(container.querySelector('[data-testid="total"]')?.textContent).toBe("3500000");
-    expect(container.querySelector('[data-testid="blocked"]')?.textContent).toBe("150");
-    expect(localStorage.getItem("nicha-cart")).toContain("pkg-bridal-signature");
+    expect(container.querySelector('[data-testid="total"]')?.textContent).toBe("275000");
+    expect(container.querySelector('[data-testid="blocked"]')?.textContent).toBe("95");
+    expect(localStorage.getItem("nicha-cart")).toContain("pkg-graduation");
 
     act(() => {
       incBtn.click();

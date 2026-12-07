@@ -11,6 +11,7 @@ export type Dictionary = {
     packages: string;
     about: string;
     track: string;
+    login: string;
     cart: string;
     menu: string;
     closeMenu: string;
@@ -52,6 +53,17 @@ export type Dictionary = {
     eyebrow: string;
     heading: string;
     lead: string;
+  };
+  ethosSection: {
+    eyebrow: string;
+    statement: string;
+    ctaLabel: string;
+  };
+  styleDirectory: {
+    leftColumn: string;
+    centerColumn: string;
+    rightColumn: string;
+    viewStyle: string;
   };
   testimonialsSection: {
     heading: string;
@@ -103,16 +115,32 @@ export type Dictionary = {
     checkButton: string;
     phaseNotice: string;
   };
+  loginPage: {
+    eyebrow: string;
+    heading: string;
+    lead: string;
+    signInTab: string;
+    registerTab: string;
+    nameLabel: string;
+    phoneLabel: string;
+    emailLabel: string;
+    passwordLabel: string;
+    submitSignIn: string;
+    submitRegister: string;
+    signOut: string;
+    signedInHeading: string;
+    bookingsHeading: string;
+    noBookings: string;
+  };
   notFound: {
     eyebrow: string;
     heading: string;
     body: string;
   };
   categories: {
-    BRIDAL: string;
-    GRADUATION: string;
-    EDITORIAL: string;
-    PARTY: string;
+    REGULAR: string;
+    SPECIAL_OCCASION: string;
+    ADD_ON: string;
   };
 };
 
@@ -128,6 +156,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       packages: "Paket",
       about: "Atelier",
       track: "Lacak Tiket",
+      login: "Masuk / Daftar",
       cart: "Keranjang",
       menu: "Menu",
       closeMenu: "Tutup",
@@ -171,6 +200,18 @@ export const dictionaries: Record<Locale, Dictionary> = {
       heading: "Tenang sebelum hari acara",
       lead: "Setiap sesi dimulai dari standar kebersihan alat, konsultasi kulit, foto referensi, hingga kunci jam yang pasti.",
     },
+    ethosSection: {
+      eyebrow: "OUR ETHOS",
+      statement:
+        "Kami membangun Make Up by Nicha untuk menghadirkan ketenangan persiapan, transparansi jadwal, dan riasan yang menghormati karakter wajah Anda.",
+      ctaLabel: "Reservasi Jadwal",
+    },
+    styleDirectory: {
+      leftColumn: "Karakter",
+      centerColumn: "Kategori Riasan Atelier",
+      rightColumn: "Galeri",
+      viewStyle: "Lihat Gaya",
+    },
     testimonialsSection: {
       heading: "Catatan Klien",
     },
@@ -209,18 +250,35 @@ export const dictionaries: Record<Locale, Dictionary> = {
       hoursHeading: "Jam Layanan Harian",
     },
     bookShell: {
-      heading: "Alur Reservasi & Slot Waktu",
-      lead: "Ringkasan paket pilihan Anda sudah tersimpan. Modul pemilihan jam dinamis dan unggah bukti transfer aktif pada Track B.",
+      heading: "Pembuatan Jadwal & Status Tiket",
+      lead: "Lengkapi detail jadwal sesi Anda dari paket terpilih untuk menerbitkan kode tiket, lalu pantau status verifikasinya langsung di bagian bawah halaman.",
       cartSummaryHeading: "Paket di Keranjang",
-      noItemsBody: "Tambahkan minimal satu paket dari halaman Paket sebelum mengunci jadwal.",
-      phaseNotice: "Status Rute: Shell Track B siap terhubung ke PostgreSQL SlotHold.",
+      noItemsBody: "Tambahkan minimal satu paket rias atau Add-on sebelum mengunci jadwal.",
+      phaseNotice: "Setiap jadwal mendapatkan kode tiket unik NCHA untuk verifikasi pembayaran dan riwayat sesi.",
     },
     trackShell: {
-      heading: "Lacak Tiket Booking",
-      lead: "Masukkan kode tiket reservasi Anda untuk memantau status verifikasi pembayaran admin atau mengunggah ulang bukti transfer.",
+      heading: "Lacak Status Tiket",
+      lead: "Masukkan kode tiket reservasi Anda untuk memantau status pembuatan jadwal, konfirmasi pembayaran, atau timeline progres dari admin.",
       ticketPlaceholder: "Contoh: NCHA-842910",
       checkButton: "Periksa Tiket",
-      phaseNotice: "Status Rute: Shell Track B siap terhubung ke antrean verifikasi Admin.",
+      phaseNotice: "Masukkan kode tiket yang terbit setelah Anda membuat jadwal di atas.",
+    },
+    loginPage: {
+      eyebrow: "MY BOOKINGS & AKUN KLIEN",
+      heading: "Masuk atau daftar untuk memantau jadwal Anda.",
+      lead: "Gunakan akun Make Up by Nicha untuk menyinkronkan data diri saat reservasi dan menyimpan daftar tiket sesi Anda.",
+      signInTab: "Masuk",
+      registerTab: "Daftar Akun",
+      nameLabel: "Nama Lengkap",
+      phoneLabel: "No. WhatsApp",
+      emailLabel: "Email",
+      passwordLabel: "Kata Sandi",
+      submitSignIn: "Masuk ke Akun",
+      submitRegister: "Buat Akun Baru",
+      signOut: "Keluar",
+      signedInHeading: "Sesi Klien Aktif",
+      bookingsHeading: "Tiket Reservasi Anda",
+      noBookings: "Belum ada tiket tercatat di sesi ini. Buat jadwal baru di halaman Reserve.",
     },
     notFound: {
       eyebrow: "HALAMAN TIDAK DITEMUKAN",
@@ -228,10 +286,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       body: "Periksa kembali alamat URL atau kembali ke beranda untuk melihat Lookbook dan paket rias.",
     },
     categories: {
-      BRIDAL: "Bridal",
-      GRADUATION: "Wisuda",
-      EDITORIAL: "Editorial",
-      PARTY: "Pesta & Pendamping",
+      REGULAR: "Regular Makeup",
+      SPECIAL_OCCASION: "Special Occasion Makeup",
+      ADD_ON: "Add on",
     },
   },
   en: {
@@ -245,6 +302,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       packages: "Packages",
       about: "Atelier",
       track: "Track Ticket",
+      login: "Sign In / Register",
       cart: "Cart",
       menu: "Menu",
       closeMenu: "Close",
@@ -288,6 +346,18 @@ export const dictionaries: Record<Locale, Dictionary> = {
       heading: "Calm preparation before the event",
       lead: "Every appointment covers brush sanitation, skin prep notes, reference imagery, and a verified time slot.",
     },
+    ethosSection: {
+      eyebrow: "OUR ETHOS",
+      statement:
+        "We built Make Up by Nicha to bring unhurried timing, transparent preparation, and artistry tailored to natural facial structure.",
+      ctaLabel: "Book a Session",
+    },
+    styleDirectory: {
+      leftColumn: "Vibe",
+      centerColumn: "Curated Studio Artistry",
+      rightColumn: "Lookbook",
+      viewStyle: "View Style",
+    },
     testimonialsSection: {
       heading: "Client Notes",
     },
@@ -326,18 +396,35 @@ export const dictionaries: Record<Locale, Dictionary> = {
       hoursHeading: "Daily Operating Hours",
     },
     bookShell: {
-      heading: "Reservation & Dynamic Time Slots",
-      lead: "Your selected packages are saved. Dynamic slot selection and proof upload activate in Track B.",
+      heading: "Schedule Booking & Ticket Status",
+      lead: "Complete your session schedule below to issue your booking ticket code, then monitor payment verification status directly on this page.",
       cartSummaryHeading: "Selected Packages",
-      noItemsBody: "Add at least one package from Packages before locking a time slot.",
-      phaseNotice: "Route Status: Track B shell ready for PostgreSQL SlotHold integration.",
+      noItemsBody: "Add at least one makeup package or add-on before confirming your schedule.",
+      phaseNotice: "Each booking issues a unique NCHA ticket code linked to studio verification.",
     },
     trackShell: {
-      heading: "Track Booking Ticket",
-      lead: "Enter your booking code to view live admin payment verification status or re-upload transfer proof.",
+      heading: "Track Ticket Status",
+      lead: "Enter your reservation ticket code to view live verification status, schedule details, and booking timeline.",
       ticketPlaceholder: "Example: NCHA-842910",
       checkButton: "Check Ticket",
-      phaseNotice: "Route Status: Track B shell ready for Admin verification status sync.",
+      phaseNotice: "Enter the ticket code generated right after submitting your schedule above.",
+    },
+    loginPage: {
+      eyebrow: "MY BOOKINGS & CLIENT ACCOUNT",
+      heading: "Sign in or register to keep track of your sessions.",
+      lead: "Use your Make Up by Nicha account to pre-fill reservation details and view your issued booking tickets.",
+      signInTab: "Sign In",
+      registerTab: "Register",
+      nameLabel: "Full Name",
+      phoneLabel: "WhatsApp Number",
+      emailLabel: "Email",
+      passwordLabel: "Password",
+      submitSignIn: "Sign In",
+      submitRegister: "Create Account",
+      signOut: "Sign Out",
+      signedInHeading: "Active Client Session",
+      bookingsHeading: "Your Reservation Tickets",
+      noBookings: "No tickets found in this session yet. Schedule your session on Reserve.",
     },
     notFound: {
       eyebrow: "PAGE NOT FOUND",
@@ -345,10 +432,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       body: "Check the web address or return home to explore the Lookbook and fixed-price packages.",
     },
     categories: {
-      BRIDAL: "Bridal",
-      GRADUATION: "Graduation",
-      EDITORIAL: "Editorial",
-      PARTY: "Party & Bridesmaid",
+      REGULAR: "Regular Makeup",
+      SPECIAL_OCCASION: "Special Occasion Makeup",
+      ADD_ON: "Add on",
     },
   },
 };

@@ -1,17 +1,17 @@
 import React from "react";
 import { SplitHero } from "@/components/landing/SplitHero";
-import { LookbookIndex } from "@/components/landing/LookbookIndex";
+import { OurEthosBand } from "@/components/landing/OurEthosBand";
+import { StyleShowcaseMenu } from "@/components/landing/StyleShowcaseMenu";
 import { StickyPackages } from "@/components/landing/StickyPackages";
-import { StudioFilmstrip } from "@/components/landing/StudioFilmstrip";
 import { TestimonialsBand } from "@/components/landing/TestimonialsBand";
 
 export default function HomePage() {
   return (
     <>
       <SplitHero />
-      <LookbookIndex />
+      <OurEthosBand />
+      <StyleShowcaseMenu />
       <StickyPackages />
-      <StudioFilmstrip />
       <TestimonialsBand />
     </>
   );

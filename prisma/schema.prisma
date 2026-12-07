@@ -14,10 +14,9 @@ enum UserRole {
 }
 
 enum PackageCategory {
-  BRIDAL
-  GRADUATION
-  EDITORIAL
-  PARTY
+  REGULAR
+  SPECIAL_OCCASION
+  ADD_ON
 }
 
 enum ServiceLocation {
@@ -48,17 +47,22 @@ enum ProofReviewStatus {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String
-  phone     String?
-  role      UserRole @default(CLIENT)
-  createdAt DateTime @default(now())
-  orders    Order[]
+  id               String               @id @db.Uuid
+  email            String               @unique
+  name             String
+  phone            String?
+  role             UserRole             @default(CLIENT)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  orders           Order[]
+  reviewedProofs   PaymentProof[]       @relation("ProofReviewer")
+  statusChanges    OrderStatusHistory[] @relation("StatusActor")
+  blockedWindows   BlockedWindow[]      @relation("BlockedWindowCreator")
+  workingSchedules WorkingSchedule[]    @relation("ScheduleUpdater")
 }
 
 model ServicePackage {
-  id              String          @id @default(cuid())
+  id              String          @id
   slug            String          @unique
   nameId          String
   nameEn          String
@@ -67,42 +71,86 @@ model ServicePackage {
   descriptionEn   String
   priceIdr        Int
   durationMinutes Int
-  bufferMinutes   Int             @default(30)
+  bufferMinutes   Int             @default(20)
   imageUrl        String
+  isAddOn         Boolean         @default(false)
+  sortOrder       Int             @default(0)
   isActive        Boolean         @default(true)
   createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
   orderItems      OrderItem[]
   lookbookItems   LookbookItem[]
+
+  @@index([category, isActive, sortOrder])
+}
+
+model LookbookItem {
+  id          String          @id
+  slug        String          @unique
+  titleId     String
+  titleEn     String
+  styleTag    PackageCategory
+  summaryId   String
+  summaryEn   String
+  imageUrl    String
+  packageId   String
+  package     ServicePackage  @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  sortOrder   Int             @default(0)
+  isPublished Boolean         @default(true)
+
+  @@index([packageId, sortOrder])
+}
+
+model PaymentMethod {
+  id             String         @id
+  code           String         @unique
+  nameId         String
+  nameEn         String
+  bankName       String
+  accountNumber  String
+  accountHolder  String
+  instructionsId String
+  instructionsEn String
+  isActive       Boolean        @default(true)
+  sortOrder      Int            @default(0)
+  createdAt      DateTime       @default(now())
+  orders         Order[]
+  paymentProofs  PaymentProof[]
 }
 
 model Order {
-  id                  String           @id @default(cuid())
-  trackingCode        String           @unique
+  id                  String               @id @default(cuid())
+  trackingCode        String               @unique
   accessTokenHash     String
-  userId              String?
-  user                User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
-  locale              String           @default("id")
+  userId              String?              @db.Uuid
+  user                User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  paymentMethodId     String?
+  paymentMethod       PaymentMethod?       @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+  locale              String               @default("id")
   customerName        String
   customerEmail       String
   customerPhone       String
   serviceLocation     ServiceLocation
   serviceAddress      String?
-  travelBufferMinutes Int              @default(0)
+  travelBufferMinutes Int                  @default(0)
   slotStart           DateTime
   slotEnd             DateTime
   totalAmountIdr      Int
   skinNotes           String?
-  status              OrderStatus      @default(PENDING_PAYMENT)
+  status              OrderStatus          @default(PENDING_PAYMENT)
   expiresAt           DateTime
-  createdAt           DateTime         @default(now())
-  updatedAt           DateTime         @updatedAt
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
   items               OrderItem[]
   slotHold            SlotHold?
   paymentProofs       PaymentProof[]
   referenceImages     ReferenceImage[]
+  statusHistory       OrderStatusHistory[]
 
   @@index([userId])
+  @@index([paymentMethodId])
   @@index([status, expiresAt])
+  @@index([customerEmail])
 }
 
 model OrderItem {
@@ -114,6 +162,9 @@ model OrderItem {
   quantity            Int
   unitPriceIdr        Int
   unitDurationMinutes Int
+
+  @@index([orderId])
+  @@index([packageId])
 }
 
 model SlotHold {
@@ -133,6 +184,10 @@ model PaymentProof {
   id              String            @id @default(cuid())
   orderId         String
   order           Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  paymentMethodId String?
+  paymentMethod   PaymentMethod?    @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+  reviewedById    String?           @db.Uuid
+  reviewedBy      User?             @relation("ProofReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   storagePath     String
   bankSenderName  String
   referenceNumber String?
@@ -140,6 +195,9 @@ model PaymentProof {
   adminNote       String?
   uploadedAt      DateTime          @default(now())
   reviewedAt      DateTime?
+
+  @@index([orderId])
+  @@index([reviewStatus])
 }
 
 model ReferenceImage {
@@ -149,34 +207,42 @@ model ReferenceImage {
   storagePath String
   sortOrder   Int
   createdAt   DateTime @default(now())
+
+  @@index([orderId, sortOrder])
+}
+
+model OrderStatusHistory {
+  id          String       @id @default(cuid())
+  orderId     String
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedById String?      @db.Uuid
+  changedBy   User?        @relation("StatusActor", fields: [changedById], references: [id], onDelete: SetNull)
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  note        String?
+  createdAt   DateTime     @default(now())
+
+  @@index([orderId, createdAt])
 }
 
 model WorkingSchedule {
-  dayOfWeek Int     @id
-  isOpen    Boolean @default(true)
-  openTime  String  @default("05:00")
-  closeTime String  @default("20:00")
+  dayOfWeek   Int      @id
+  isOpen      Boolean  @default(true)
+  openTime    String   @default("05:00")
+  closeTime   String   @default("20:00")
+  updatedById String?  @db.Uuid
+  updatedBy   User?    @relation("ScheduleUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt   DateTime @updatedAt
 }
 
 model BlockedWindow {
-  id        String   @id @default(cuid())
-  startAt   DateTime
-  endAt     DateTime
-  reason    String
-  createdAt DateTime @default(now())
-}
+  id          String   @id @default(cuid())
+  startAt     DateTime
+  endAt       DateTime
+  reason      String
+  createdById String?  @db.Uuid
+  createdBy   User?    @relation("BlockedWindowCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
 
-model LookbookItem {
-  id          String          @id @default(cuid())
-  slug        String          @unique
-  titleId     String
-  titleEn     String
-  styleTag    PackageCategory
-  summaryId   String
-  summaryEn   String
-  imageUrl    String
-  packageId   String
-  package     ServicePackage  @relation(fields: [packageId], references: [id], onDelete: Restrict)
-  sortOrder   Int             @default(0)
-  isPublished Boolean         @default(true)
+  @@index([startAt, endAt])
 }
