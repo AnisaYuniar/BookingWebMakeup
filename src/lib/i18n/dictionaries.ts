@@ -130,6 +130,13 @@ export type Dictionary = {
     hygieneHeading: string;
     studioHeading: string;
     hoursHeading: string;
+    aboutCurtainLabel: string;
+    artistBio: string;
+    pullQuote: string;
+    reachMeHeading: string;
+    whatsappLabel: string;
+    instagramLabel: string;
+    emailLabel: string;
   };
   bookShell: {
     heading: string;
@@ -309,6 +316,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
       hygieneHeading: "Standar Kebersihan & Persiapan",
       studioHeading: "Layanan Studio & Home Service",
       hoursHeading: "Jam Layanan Harian",
+      aboutCurtainLabel: "TENTANG ARTIS",
+      artistBio:
+        "Sebagai pendiri dan makeup artist utama Make Up by Nicha, Nicha bekerja dengan pendekatan kulit pertama, kuas steril berstandar medis untuk setiap klien, serta satu blok waktu eksklusif tanpa terburu-buru agar riasan menyatu halus di cahaya nyata maupun kamera.",
+      pullQuote:
+        "Tidak banyak pekerjaan yang memberi ruang untuk mendampingi momen penting seseorang dari dekat, tetapi bagian terbaiknya adalah mengubah rasa gugup sebelum acara menjadi ketenangan dan percaya diri yang nyata di depan cermin.",
+      reachMeHeading: "Reach Me",
+      whatsappLabel: "WhatsApp",
+      instagramLabel: "Instagram",
+      emailLabel: "Email",
     },
     bookShell: {
       heading: "Pembuatan Jadwal & Status Tiket",
@@ -486,6 +502,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
       hygieneHeading: "Hygiene & Prep Standards",
       studioHeading: "Studio & Home Service",
       hoursHeading: "Daily Operating Hours",
+      aboutCurtainLabel: "ABOUT THE ARTIST",
+      artistBio:
+        "As the founder and lead makeup artist of Make Up by Nicha, Nicha works with a skin-first philosophy, sanitized tools dedicated to every appointment, and unhurried single-client time blocks so every finish holds calmly in daylight and flash.",
+      pullQuote:
+        "Not many careers let you sit beside people during their most meaningful milestones, yet the best part is turning early morning nerves into quiet confidence that stays with them from the mirror to the final photograph.",
+      reachMeHeading: "Reach Me",
+      whatsappLabel: "WhatsApp",
+      instagramLabel: "Instagram",
+      emailLabel: "Email",
     },
     bookShell: {
       heading: "Schedule Booking & Ticket Status",

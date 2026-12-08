@@ -449,7 +449,7 @@ export function BookShellClient() {
   };
 
   return (
-    <section className="mx-auto max-w-[1440px] px-5 py-16 md:px-10 md:py-24">
+    <section className="shell-app py-16 md:py-24">
       <div className="border-b border-hairline pb-10">
         <p className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-accent">
           <CalendarCheck size={15} aria-hidden="true" />

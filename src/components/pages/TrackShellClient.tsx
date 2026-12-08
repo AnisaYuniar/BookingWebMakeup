@@ -19,7 +19,7 @@ export function TrackShellClient() {
   };
 
   return (
-    <section className="mx-auto max-w-[1440px] px-5 py-16 md:px-10 md:py-24">
+    <section className="shell-app py-16 md:py-24">
       <div className="max-w-2xl">
         <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">
           Ticket Lookup

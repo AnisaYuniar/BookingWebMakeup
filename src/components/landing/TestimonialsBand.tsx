@@ -53,7 +53,7 @@ export function TestimonialsBand() {
 
       const computeMetrics = () => {
         const stageW = stage.clientWidth || window.innerWidth;
-        cardW = Math.min(Math.round(stageW * 0.46), 680);
+        cardW = Math.min(Math.round(stageW * 0.44), 860);
         peek = Math.max(84, (stageW - cardW) / (count - 1));
         cards.forEach((card) => {
           card.style.width = `${cardW}px`;
@@ -114,8 +114,8 @@ export function TestimonialsBand() {
       className="relative isolate z-[var(--z-content)] overflow-x-clip bg-ground pt-6 pb-20 md:pt-10 md:pb-28"
     >
       <div ref={pinWrapperRef} className="w-full py-6 md:py-10">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-baseline justify-between gap-4 px-5 pb-8 md:px-10 md:pb-10">
-          <h2 className="font-sans text-[clamp(2.25rem,1.4rem+3vw,3.75rem)] font-medium leading-[1.04] tracking-[-0.03em] text-ink">
+        <div className="shell-editorial flex flex-wrap items-baseline justify-between gap-4 pb-8 md:pb-10">
+          <h2 className="font-sans text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)] font-medium leading-[1.04] tracking-[-0.03em] text-ink">
             {dict.testimonialsSection.heading}
           </h2>
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
@@ -126,8 +126,8 @@ export function TestimonialsBand() {
           ref={stageRef}
           className={
             reduced
-              ? "flex gap-5 overflow-x-auto px-5 pb-4 md:px-10"
-              : "flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 lg:relative lg:block lg:h-[465px] lg:snap-none lg:overflow-hidden lg:px-0 lg:pb-0"
+              ? "flex gap-5 overflow-x-auto px-[var(--gutter)] pb-4"
+              : "flex snap-x snap-mandatory gap-4 overflow-x-auto px-[var(--gutter)] pb-4 lg:relative lg:block lg:h-[clamp(465px,52dvh,600px)] lg:snap-none lg:overflow-hidden lg:px-0 lg:pb-0"
           }
         >
           {testimonials.map((item, idx) => {

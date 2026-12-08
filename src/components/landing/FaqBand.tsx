@@ -22,15 +22,15 @@ export function FaqBand() {
       style={{ backgroundColor: "var(--faq-section-bg)" }}
       className="relative border-t border-hairline"
     >
-      <div className="mx-auto max-w-[1440px] px-5 py-20 md:px-10 md:py-28 lg:py-32">
+      <div className="shell-editorial py-20 md:py-28 lg:py-32">
         {/* Top-left giant italic serif headline matching Sonder reference */}
-        <h2 className="pointer-events-none select-none font-serif text-[clamp(3rem,1.4rem+6.8vw,6.9rem)] font-normal uppercase italic leading-[0.88] tracking-[-0.03em] text-accent">
+        <h2 className="pointer-events-none select-none font-serif text-[clamp(3rem,1.4rem+7.2vw,8.4rem)] font-normal uppercase italic leading-[0.88] tracking-[-0.03em] text-accent">
           <span className="block">{dict.faqSection.headingLine1}</span>
           <span className="block">{dict.faqSection.headingLine2}</span>
         </h2>
 
         {/* Right-aligned accordion stack sitting cleanly below the headline on desktop */}
-        <div className="relative z-10 mt-8 space-y-3 lg:ml-auto lg:mt-4 lg:w-[56%]">
+        <div className="relative z-10 mt-8 space-y-3 lg:ml-auto lg:mt-4 lg:w-[54%]">
           {faqItems.map((item) => {
             const isOpen = openIds.includes(item.id);
             const question =

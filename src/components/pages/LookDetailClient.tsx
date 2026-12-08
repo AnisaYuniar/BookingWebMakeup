@@ -37,7 +37,7 @@ export function LookDetailClient({
   const nextTitle = locale === "id" ? nextLook.titleId : nextLook.titleEn;
 
   return (
-    <article className="mx-auto max-w-[1440px] px-5 py-12 md:px-10 md:py-20">
+    <article className="shell-editorial py-12 md:py-20">
       <Link
         href="/lookbook"
         className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-ink"
@@ -76,7 +76,7 @@ export function LookDetailClient({
               as="h1"
               text={title}
               intro
-              className="mt-3 text-[clamp(2.25rem,1.4rem+3.2vw,3.75rem)] font-medium leading-[1.04] tracking-[-0.025em] text-ink"
+              className="mt-3 text-[clamp(2.25rem,1.4rem+3.4vw,4.5rem)] font-medium leading-[1.04] tracking-[-0.025em] text-ink"
             />
             <p className="mt-4 text-base leading-relaxed text-muted md:text-lg">
               {summary}

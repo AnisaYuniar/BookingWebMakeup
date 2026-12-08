@@ -1,54 +1,160 @@
 # BookingWebMakeup
 
-Web app pemesanan jasa makeup profesional untuk **Make Up by Nicha** dengan landing editorial multi-halaman (Track A), arsip lookbook, katalog paket harga tetap IDR, serta fondasi arsitektur antrean jadwal anti *double-booking* untuk Panel User dan Admin (Track B/C).
+Web app pemesanan jasa makeup profesional untuk **Make Up by Nicha** berbasis `Next.js 16` App Router, `React 19`, `Tailwind CSS v4`, `GSAP` + `Lenis` + `Three.js`, `Prisma`, dan `Supabase`. Mencakup storefront editorial multi-halaman (`Home`, `Gallery` 2D parallax, `Artist` 4 babak + `Reach Me`, `Packages` limitless scroll, `Reserve` & pelacakan tiket `#track`, `My Bookings`), **User Dashboard** (`/dashboard`), serta **Admin Console** (`/admin/*`) berbasis RBAC.
 
 ## Dokumentasi Proyek
 
 - [Product Requirements Document](PRD.md) (`PRD.md`): Lingkup produk, alur user dan admin, arsitektur fullstack, model data relasional, dan kriteria penerimaan MVP.
-- [Design DNA & Art Direction](DESIGN.md) (`DESIGN.md`): Sistem token warna Light/Dark (`Make Up by Nicha x Merah-Beige`), tipografi, komposisi editorial terinspirasi **Sonder Tattoo London** dan **Noho**, serta spesifikasi GSAP, Lenis, dan Three.js.
+- [Design DNA & Art Direction](DESIGN.md) (`DESIGN.md`): Sistem token warna Light/Dark (`Merah-Beige x Blush-Rose`), tipografi, komposisi editorial, serta spesifikasi `GSAP`, `Lenis`, dan `Three.js`.
 - [Task Breakdown & Milestones](TASK.md) (`TASK.md`): Pemisahan track pembuatan antara Shared Foundation, Landing MPA, Booking & Panel User, serta Panel Admin.
+- [Panel Admin, User & RBAC](docs/PANEL_ADMIN_USER_RBAC.md) (`docs/PANEL_ADMIN_USER_RBAC.md`): Arsitektur role `CLIENT`/`ADMIN`, proteksi route di `src/proxy.ts`, dan akun seed pengujian.
 - [Repository Guidelines](AGENTS.md) (`AGENTS.md`): Konvensi penulisan dokumen, struktur repositori, dan prosedur verifikasi perubahan.
+
+## Prasyarat
+
+- `Node.js >= 20` dan `npm >= 10`
+- `Git`
+- Project **Supabase (PostgreSQL)** aktif (opsional jika hanya ingin preview storefront statis, wajib untuk autentikasi `/login`, `/dashboard`, `/admin`, slot dinamis `/api/slots`, dan penyimpanan order ke database).
+
+## Instalasi Lokal (Dari Clone Repo Hingga GSAP)
+
+### 1. Clone Repositori
+
+```powershell
+git clone https://github.com/AnisaYuniar/BookingWebMakeup.git
+cd BookingWebMakeup
+
+# Pilih branch pengembangan aktif (atau tetap di main)
+git checkout dev
+```
+
+> [!TIP]
+> Jika di Windows muncul error TLS `schannel: SEC_E_UNTRUSTED_ROOT` saat `git clone`, `fetch`, atau `push`, tambahkan `-c http.sslBackend=openssl`:
+>
+> ```powershell
+> git -c http.sslBackend=openssl clone https://github.com/AnisaYuniar/BookingWebMakeup.git
+> ```
+
+### 2. Instalasi Dependensi (`Next.js`, `Tailwind`, `Prisma`, `Supabase`, hingga `GSAP`)
+
+Menjalankan `npm install` akan memasang seluruh paket yang tercatat pada `package.json` secara otomatis:
+
+```powershell
+npm install
+```
+
+Sebagai referensi struktur stack (atau jika Anda menginisialisasi ulang / memasang paket per lapisan secara manual):
+
+```powershell
+# 1) Core Next.js 16, React 19, TypeScript & Tailwind CSS v4
+npm install next@16.5.0 react@19.3.1 react-dom@19.3.1
+npm install -D typescript tailwindcss@4.3.3 @tailwindcss/turbopack@4.3.3 eslint eslint-config-next@16.5.0 @types/node @types/react @types/react-dom
+
+# 2) Ikon, validasi skema, Prisma ORM & Supabase Auth/SSR
+npm install @phosphor-icons/react zod @prisma/client @supabase/supabase-js @supabase/ssr @supabase/server
+npm install -D prisma@6.19.3
+
+# 3) Motion & Visual Engine: GSAP (ScrollTrigger), @gsap/react, Lenis, Motion & Three.js
+npm install gsap @gsap/react lenis motion three
+npm install -D @types/three
+```
+
+> [!NOTE]
+> Konfigurasi runtime `GSAP` (`ScrollTrigger`), smooth scroll `Lenis`, dan transisi halaman sudah terhubung otomatis melalui `src/engine/` dan `src/motion/setup.ts`, lalu di-mount oleh `<Motion />` di `src/components/layout/SiteChrome.tsx`. Tidak perlu registrasi manual tambahan setelah `npm install`.
+
+### 3. Konfigurasi Variabel Environment
+
+Salin `.env.example` menjadi `.env.local` lalu isi kredensial Supabase dan database Anda:
+
+```powershell
+# Windows PowerShell
+Copy-Item .env.example .env.local
+```
+
+```bash
+# macOS / Linux
+cp .env.example .env.local
+```
+
+Variabel utama pada `.env.local`:
+
+| Variabel | Kegunaan |
+| :--- | :--- |
+| `NEXT_PUBLIC_SITE_URL` | URL dasar metadata SEO & canonical (default lokal: `http://localhost:3000` atau `http://127.0.0.1:4400`). |
+| `SUPABASE_URL` & `NEXT_PUBLIC_SUPABASE_URL` | URL project Supabase Anda (`https://<project-ref>.supabase.co`). |
+| `SUPABASE_PUBLISHABLE_KEY` & `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable/anon key untuk client dan SSR. |
+| `SUPABASE_SECRET_KEY` | Service role / secret key khusus server (`src/lib/supabase/admin.ts`, `scripts/seed-panels.mjs`). |
+| `SUPABASE_JWKS_URL` | Endpoint JWKS Supabase untuk verifikasi token. |
+| `DATABASE_URL` | Koneksi PostgreSQL pooled (Transaction Pooler port `6543` dengan `?pgbouncer=true`). |
+| `DIRECT_URL` | Koneksi langsung/Session Pooler PostgreSQL (port `5432`) untuk `prisma db push` dan migrasi. |
+| `RESEND_API_KEY` & `RESEND_FROM_EMAIL` | Opsional untuk notifikasi email reservasi. |
+
+### 4. Inisialisasi Prisma Client, Skema Database & Seed Data
+
+```powershell
+# Generate Prisma Client dari prisma/schema.prisma
+npx prisma generate
+
+# Validasi skema 12 tabel relasional
+npx prisma validate
+
+# Dorong skema ke database PostgreSQL / Supabase
+npx prisma db push
+
+# Seed katalog paket Pricelist.png, lookbook, metode pembayaran, dan jam kerja
+node prisma/seed.mjs
+
+# (Opsional) Seed akun & data demo untuk Panel User & Admin RBAC
+node scripts/seed-panels.mjs
+```
+
+> [!NOTE]
+> Untuk menerapkan constraint PostgreSQL anti *double-booking* (`btree_gist` exclusion constraint) dan trigger sinkronisasi `auth.users` ke `public."User"`, jalankan juga file SQL `prisma/sql/0000_init_schema.sql` dan `prisma/sql/0001_slot_hold_exclusion.sql` di Supabase SQL Editor.
+
+### 5. Generate Route Types & Jalankan Server Next.js
+
+```powershell
+# Hasilkan tipe rute App Router (.next/types)
+npx next typegen
+
+# Jalankan Next.js dev server (Turbopack)
+npm run dev
+```
+
+Buka `http://localhost:3000` di browser untuk melihat aplikasi berjalan.
+
+### 6. Setup Browser Playwright (Opsional untuk E2E)
+
+```powershell
+npx playwright install chromium
+```
 
 ## Struktur Repositori
 
-- `src/app/`: Entry point rute `Next.js` App Router (`/` beranda, `/lookbook`, `/lookbook/[slug]`, `/packages`, `/about`, `/book`, `/track`), metadata SEO (`sitemap.ts`, `robots.ts`, `opengraph-image.tsx`, `icon.svg`), font lokal (`fonts.ts`), dan token CSS (`globals.css`).
-- `src/components/`: Komponen UI terstruktur di bawah `layout/` (`CornerNav`, `FooterFinale`), `cart/` (`CartDrawer`, `CartDrawerHost`), `landing/` (`SplitHero`, `LookbookIndex`, `StickyPackages`, `StudioFilmstrip`, `TestimonialsBand`), `motion/` (`SplitHeadline`, `SilkPigmentCanvas`), dan `pages/`.
+- `src/app/`: Entry point rute `Next.js` App Router (`/`, `/lookbook`, `/lookbook/[slug]`, `/packages`, `/about`, `/book`, `/track`, `/track/[code]`, `/login`, `/dashboard`, `/admin/*`), API routes (`/api/bookings`, `/api/bookings/track`, `/api/bookings/proof`, `/api/slots`), Server Actions (`actions/`), metadata SEO (`sitemap.ts`, `robots.ts`, `opengraph-image.tsx`, `icon.svg`), font lokal (`fonts.ts`), dan token responsif (`globals.css`).
+- `src/proxy.ts`: Proteksi rute berbasis role (`CLIENT` / `ADMIN`) untuk `/dashboard` dan `/admin/*`.
+- `src/components/`: Komponen UI terstruktur di bawah `layout/` (`CornerNav`, `CornerUtilityPill`, `SiteChrome`, `FooterFinale`), `cart/` (`CartDrawer`, `CartDrawerHost`), `landing/` (`SplitHero`, `OurEthosBand`, `StyleShowcaseMenu`, `ArtistSpotlightCard`, `TestimonialsBand`, `FaqBand`), `motion/` (`SplitHeadline`, `SilkPigmentCanvas`), `pages/` (`LookbookCatalogClient`, `PackagesCatalogClient`, `AboutClient`, `BookShellClient`, `LoginClient`, `LookDetailClient`, `TrackShellClient`), `user/` (`UserDashboardClient`), dan `admin/` (`AdminShell`, `AdminOrdersClient`, `AdminPackagesClient`, `AdminLookbookClient`, `AdminScheduleClient`).
 - `src/engine/` & `src/motion/`: Lifecycle motion engine `GSAP` + `Lenis` (`env.ts`, `scroll.ts`, `reveal.ts`, `loader.ts`, `interactions.ts`, `transition.ts`, `next.tsx`, `setup.ts`).
-- `src/data/`: Data konten bertipe statis (`site.ts`, `packages.ts`, `lookbook.ts`, `testimonials.ts`).
-- `src/lib/`: Utilitas inti (`format.ts`), logika & store keranjang `localStorage` (`cart/`), kamus bilingual `ID/EN` (`i18n/`), dan `ThemeProvider` (`theme/`).
-- `src/utils/supabase/`: Helper client, server, dan middleware `@supabase/ssr`.
-- `prisma/`: Skema `schema.prisma` (`PostgreSQL`) dan migrasi SQL constraint eksklusi `sql/0001_slot_hold_exclusion.sql`.
-- `public/images/`: Aset visual potret dan detail studio terkurasi.
+- `src/data/`: Data konten bertipe statis (`site.ts`, `packages.ts`, `lookbook.ts`, `showcase.ts`, `testimonials.ts`, `faq.ts`).
+- `src/lib/`: Utilitas format (`format.ts`), logika & store keranjang `localStorage` (`cart/`), engine slot & tiket (`booking/`), autentikasi & RBAC (`auth/`), klien Supabase (`supabase/`), kamus bilingual `ID/EN` (`i18n/`), dan `ThemeProvider` (`theme/`).
+- `prisma/` & `scripts/`: Skema `schema.prisma`, migrasi SQL `prisma/sql/`, seed dasar `prisma/seed.mjs`, dan seed panel RBAC `scripts/seed-panels.mjs`.
+- `public/images/`: Aset potret riasan, cutout artis, dan foto studio.
 - `tests/`: Unit test `Vitest` (`tests/unit/`) serta pengujian browser `Playwright` & `@axe-core/playwright` (`tests/e2e/`).
 
 ## Konvensi Bahasa & Format Kode
 
-- Bahasa pemrograman: `TypeScript` (`strict: true`) pada `Next.js` 16 App Router dengan `Tailwind CSS` v4.
+- Bahasa pemrograman: `TypeScript` (`strict: true`) pada `Next.js 16` App Router dengan `Tailwind CSS v4`.
 - Indentasi: 2 spasi untuk `TypeScript`, `TSX`, `CSS`, `JSON`, dan `Prisma`.
 - Penamaan: `PascalCase` untuk komponen React, `camelCase` untuk helper/variabel, dan `kebab-case` untuk rute URL maupun file media.
-- Linter & tipe statis: ESLint (`eslint-config-next`) dan `tsc --noEmit`.
-
-## Prasyarat & Setup Lokal
-
-1. Pastikan `Node.js >= 20` dan `npm` terpasang.
-2. Salin `.env.example` menjadi `.env` atau `.env.local` dan lengkapi variabel Supabase (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWKS_URL`, `DATABASE_URL`, `DIRECT_URL`).
-3. Instal dependensi dan browser Playwright bila menjalankan test E2E:
-
-```powershell
-npm install
-npx playwright install chromium
-```
+- Linter & pemeriksaan tipe statis: ESLint (`eslint-config-next`) dan `tsc --noEmit`.
 
 ## Perintah Pengembangan & Verifikasi
 
 ```powershell
-# Server pengembangan lokal
+# Server pengembangan lokal (http://localhost:3000)
 npm run dev
 
-# Validasi skema database Prisma
-npx prisma validate
-
-# Pemeriksaan tipe, lint, dan unit test Vitest
+# Validasi tipe, lint, dan seluruh unit test Vitest
 npm run typecheck
 npm run lint
 npm test
@@ -57,13 +163,10 @@ npm test
 npm run build
 npm run start -- -p 4400
 
-# Pengujian E2E & aksesibilitas Playwright
-npm run test:e2e
-```
+# Pengujian E2E & aksesibilitas Playwright (Storefront + 4 breakpoint)
+npm run test:e2e -- tests/e2e/landing-mpa.spec.ts
 
-Untuk verifikasi dokumen dan kebersihan diff Git:
-
-```powershell
+# Kebersihan whitespace & diff Git
 git diff --check
 git diff --cached --check
 ```
