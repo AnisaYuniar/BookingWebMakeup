@@ -25,22 +25,22 @@ const LEFT_NAV: NavItem[] = [
     strokePath: "M2 8 Q 22 2, 44 6 T 76 5 M12 10 Q 38 6, 62 9",
   },
   {
-    href: "/book",
-    label: "RESERVE",
-    strokePath: "M2 6 C 22 9, 52 2, 76 6",
+    href: "/about",
+    label: "ARTIST",
+    strokePath: "M2 6 Q 10 2, 18 6 T 34 6 T 50 6 T 66 6 T 76 5",
   },
 ];
 
 const RIGHT_NAV: NavItem[] = [
   {
-    href: "/about",
-    label: "ARTIST",
-    strokePath: "M2 6 Q 10 2, 18 6 T 34 6 T 50 6 T 66 6 T 76 5",
-  },
-  {
     href: "/packages",
     label: "PACKAGES",
     strokePath: "M3 7 C 20 10, 42 2, 74 6",
+  },
+  {
+    href: "/book",
+    label: "RESERVE",
+    strokePath: "M2 6 C 22 9, 52 2, 76 6",
   },
   {
     href: "/login",

@@ -15,6 +15,15 @@
   --on-accent: #FDFBF8;
   --bg-ethos: #5C111E;
   --fg-ethos: #F7F2EC;
+  --bg-artist-pink: #A8445E;
+  --fg-artist-pink: #FDF8F9;
+  --review-card-0: #EBD8D4;
+  --review-card-1: #EFE7DD;
+  --review-card-2: #F2DCE0;
+  --review-card-3: #F6EFE7;
+  --review-card-4: #E9DBD3;
+  --faq-section-bg: #F6E9E8;
+  --faq-card-bg: #EAE3DA;
   --curtain-bg: #1B1615;
   --curtain-fg: #F7F2EC;
   --status-success: #235D3A;
@@ -54,6 +63,15 @@
   --on-accent: #120E0E;
   --bg-ethos: #241115;
   --fg-ethos: #F2EAE1;
+  --bg-artist-pink: #6D2337;
+  --fg-artist-pink: #F9EDF0;
+  --review-card-0: #291D20;
+  --review-card-1: #211A19;
+  --review-card-2: #2D1D22;
+  --review-card-3: #251E1D;
+  --review-card-4: #2A1F1D;
+  --faq-section-bg: #1B1314;
+  --faq-card-bg: #261E1D;
   --curtain-bg: #0D0A0A;
   --curtain-fg: #F2EAE1;
   --status-success: #63B983;
@@ -73,6 +91,8 @@
   --color-on-accent: var(--on-accent);
   --color-ethos: var(--bg-ethos);
   --color-ethos-fg: var(--fg-ethos);
+  --color-artist-pink: var(--bg-artist-pink);
+  --color-artist-pink-fg: var(--fg-artist-pink);
   --color-hairline: var(--line-hairline);
   --font-sans: var(--font-switzer), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, serif;
@@ -339,7 +359,25 @@ button:focus-visible > .btn-roll > span + span {
   translate: 0 0;
 }
 
+@keyframes artist-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.artist-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: artist-marquee 28s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .artist-marquee-track {
+    animation: none;
+  }
   *,
   *::before,
   *::after {
