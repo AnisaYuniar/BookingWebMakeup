@@ -9,7 +9,7 @@ export default function NotFound() {
   const { dict } = useLocale();
 
   return (
-    <section className="mx-auto flex min-h-[70dvh] max-w-[1440px] flex-col justify-center px-5 py-24 md:px-10">
+    <section className="shell-app flex min-h-[70dvh] flex-col justify-center py-24">
       <p className="font-mono text-xs uppercase tracking-[0.16em] text-accent">
         404 / {dict.notFound.eyebrow}
       </p>

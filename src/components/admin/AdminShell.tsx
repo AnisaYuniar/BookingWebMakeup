@@ -49,7 +49,7 @@ export function AdminShell({
   return (
     <div className="min-h-dvh bg-ground text-ink">
       <header className="sticky top-0 z-40 border-b border-hairline bg-elevated/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-8">
+        <div className="shell-app flex flex-wrap items-center justify-between gap-3 py-3">
           <div className="flex items-center gap-4">
             <Link href="/admin" className="font-serif text-2xl italic text-accent">
               Nicha
@@ -98,7 +98,7 @@ export function AdminShell({
 
         <nav
           aria-label="Admin navigation"
-          className="mx-auto flex max-w-[1440px] gap-1 overflow-x-auto border-t border-hairline px-4 py-2 md:px-8"
+          className="shell-app flex gap-1 overflow-x-auto border-t border-hairline py-2"
         >
           {ADMIN_LINKS.map((item) => {
             const Icon = item.icon;
@@ -126,7 +126,7 @@ export function AdminShell({
         </nav>
       </header>
 
-      <div className="mx-auto max-w-[1440px] px-4 py-8 md:px-8">{children}</div>
+      <div className="shell-app py-8">{children}</div>
     </div>
   );
 }

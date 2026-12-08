@@ -223,7 +223,7 @@ export function StyleShowcaseMenu() {
     >
       <h2 className="sr-only">{dict.styleDirectory.centerColumn}</h2>
 
-      <div className="mx-auto grid max-w-[1440px] grid-cols-3 items-center px-5 pb-5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted md:px-10">
+      <div className="shell-editorial grid grid-cols-3 items-center pb-5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
         <span>{dict.styleDirectory.leftColumn}</span>
         <span className="text-center">{dict.styleDirectory.centerColumn}</span>
         <span className="text-right">{dict.styleDirectory.rightColumn}</span>
@@ -252,7 +252,7 @@ export function StyleShowcaseMenu() {
                 onFocus={(e) => enterRowCards(e.currentTarget, idx)}
                 onBlur={(e) => throwRowCards(e.currentTarget, idx)}
                 onPointerMove={(e) => handleRowPointerMove(e, idx)}
-                className="group relative flex min-h-[112px] w-full items-center justify-between gap-4 px-5 py-7 transition-colors duration-300 md:min-h-[132px] md:px-10 md:py-9"
+                className="group relative flex min-h-[112px] w-full items-center justify-between gap-4 py-7 transition-colors duration-300 md:min-h-[136px] md:py-9 xl:min-h-[156px]"
               >
                 {/* Full-bleed Crimson Velvet sweep on hover/focus */}
                 <span
@@ -260,7 +260,7 @@ export function StyleShowcaseMenu() {
                   className="pointer-events-none absolute inset-0 bg-ethos opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100"
                 />
 
-                <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4">
+                <div className="shell-editorial flex items-center justify-between gap-4">
                   {/* Left vibe pills (fade out smoothly when hovered) */}
                   <div className="relative z-10 hidden flex-wrap gap-1.5 transition-opacity duration-200 md:flex md:w-[22%] md:group-hover:opacity-0 md:group-focus-visible:opacity-0">
                     {tags.map((tag) => (
@@ -278,7 +278,7 @@ export function StyleShowcaseMenu() {
                     <span className="inline-block overflow-hidden px-3 py-1">
                       <span
                         data-style-title=""
-                        className="inline-block font-serif text-[clamp(1.75rem,1.25rem+2.5vw,3.35rem)] uppercase leading-none tracking-[-0.015em] transition-all duration-300 group-hover:scale-[1.02] group-hover:italic group-focus-visible:italic"
+                        className="inline-block font-serif text-[clamp(1.75rem,1.2rem+2.7vw,4.25rem)] uppercase leading-none tracking-[-0.015em] transition-all duration-300 group-hover:scale-[1.02] group-hover:italic group-focus-visible:italic"
                       >
                         {title}
                       </span>
@@ -314,7 +314,7 @@ export function StyleShowcaseMenu() {
                 <div
                   aria-hidden="true"
                   data-hover-card="left"
-                  className="pointer-events-none invisible absolute left-[4%] top-1/2 z-20 hidden aspect-[3/4] w-40 -translate-y-1/2 overflow-hidden rounded-xl bg-surface shadow-2xl md:block xl:left-[8%] xl:w-48"
+                  className="pointer-events-none invisible absolute left-[4%] top-1/2 z-20 hidden aspect-[3/4] w-40 -translate-y-1/2 overflow-hidden rounded-xl bg-surface shadow-2xl md:block xl:left-[7%] xl:w-52 2xl:w-60"
                 >
                   <Image
                     src={row.leftImage.src}
@@ -328,7 +328,7 @@ export function StyleShowcaseMenu() {
                 <div
                   aria-hidden="true"
                   data-hover-card="right"
-                  className="pointer-events-none invisible absolute right-[4%] top-1/2 z-20 hidden aspect-[3/4] w-40 -translate-y-1/2 overflow-hidden rounded-xl bg-surface shadow-2xl md:block xl:right-[8%] xl:w-48"
+                  className="pointer-events-none invisible absolute right-[4%] top-1/2 z-20 hidden aspect-[3/4] w-40 -translate-y-1/2 overflow-hidden rounded-xl bg-surface shadow-2xl md:block xl:right-[7%] xl:w-52 2xl:w-60"
                 >
                   <Image
                     src={row.rightImage.src}

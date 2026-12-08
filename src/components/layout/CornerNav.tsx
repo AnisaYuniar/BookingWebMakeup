@@ -90,9 +90,22 @@ export function CornerNav() {
   const { theme, toggleTheme } = useTheme();
   const { locale, dict, toggleLocale } = useLocale();
   const [openPathname, setOpenPathname] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const mobileOpen = openPathname === pathname;
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const updateScroll = () => {
+      setScrolled(window.scrollY > 12);
+    };
+    const raf = window.requestAnimationFrame(updateScroll);
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", updateScroll);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -113,12 +126,19 @@ export function CornerNav() {
       ? pathname === "/"
       : pathname === href || pathname.startsWith(`${href}/`);
 
+  const isHomeTop = pathname === "/" && !scrolled;
+
   return (
     <header
-      className="fixed inset-x-0 top-0 z-50 border-b border-hairline bg-ground/85 backdrop-blur-md transition-colors duration-200"
+      data-nav-glass={isHomeTop ? "false" : "true"}
+      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter,box-shadow] duration-300 ${
+        isHomeTop
+          ? "bg-ground shadow-none"
+          : "bg-ground/60 backdrop-blur-xl backdrop-saturate-150 shadow-[0_6px_28px_rgba(27,22,21,0.06)]"
+      }`}
       style={{ zIndex: "var(--z-header)" }}
     >
-      <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-5 md:px-10">
+      <div className="shell-editorial flex h-[var(--nav-height)] items-center justify-between">
         {/* Symmetrical 3-left | centered italic Nicha | 3-right desktop bar */}
         <nav
           aria-label="Primary navigation"

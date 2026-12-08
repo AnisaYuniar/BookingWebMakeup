@@ -12,6 +12,8 @@ import { site } from "@/data/site";
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith("/admin") ?? false;
+  const isLimitlessViewport =
+    pathname === "/packages" || (pathname?.startsWith("/packages/") ?? false);
 
   if (isAdmin) {
     return (
@@ -56,10 +58,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       <CornerNav />
       <CornerUtilityPill />
       <CartDrawerHost />
-      <main id="main" tabIndex={-1} className="pt-[68px]">
+      <main id="main" tabIndex={-1} className="pt-[var(--nav-height)]">
         {children}
       </main>
-      <FooterFinale />
+      {isLimitlessViewport ? null : <FooterFinale />}
       <Motion />
     </>
   );

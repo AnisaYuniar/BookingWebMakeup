@@ -123,49 +123,51 @@ export function ArtistSpotlightCard() {
         </div>
       </div>
 
-      {/* Single dusty-rose pink editorial artist spotlight card */}
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
+      {/* Single dusty-rose pink editorial artist spotlight card spanning nearly full viewport width */}
+      <div className="mx-auto w-full max-w-[var(--container-editorial)] px-[var(--gutter-card)]">
         <div
           ref={cardRef}
-          className="relative overflow-hidden rounded-[22px] bg-artist-pink px-6 pt-7 pb-0 text-artist-pink-fg md:px-12 md:pt-9 lg:px-14"
+          className="relative flex flex-col justify-between overflow-hidden rounded-[22px] bg-artist-pink px-6 pt-7 pb-0 text-artist-pink-fg md:px-12 md:pt-10 lg:min-h-[82dvh] xl:px-16 xl:pt-11"
         >
-          {/* Top micro header bar */}
-          <div
-            data-artist-stagger
-            className="flex items-center justify-between font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-artist-pink-fg/95 sm:text-[11px]"
-          >
-            <span>{spot.roleLabel}</span>
-            <span>{spot.brandLabel}</span>
-          </div>
-
-          {/* Centered specialty line */}
-          <p
-            data-artist-stagger
-            className="mt-7 text-center font-serif text-base italic tracking-[0.01em] text-artist-pink-fg md:mt-9 md:text-lg"
-          >
-            {spot.specialties.map((item, idx) => (
-              <React.Fragment key={item}>
-                {idx > 0 ? <span className="mx-2.5 opacity-70">&middot;</span> : null}
-                <span>{item}</span>
-              </React.Fragment>
-            ))}
-          </p>
-
-          {/* Monumental display name behind portrait cutout */}
-          <h2
-            data-artist-stagger
-            className="relative z-10 mt-3 text-center font-serif text-[clamp(2.9rem,1.4rem+7.8vw,8.6rem)] font-normal uppercase leading-[0.88] tracking-[-0.02em] text-artist-pink-fg/95 select-none md:mt-4"
-          >
-            {spot.artistName}
-          </h2>
-
-          {/* Layered 3-column lower showcase: Left bio | Large centered cutout flush to floor | Right quote */}
-          <div className="relative z-20 -mt-10 grid grid-cols-1 items-end gap-8 sm:-mt-16 md:-mt-24 lg:-mt-32 lg:grid-cols-12 lg:gap-6">
+          <div>
+            {/* Top micro header bar */}
             <div
               data-artist-stagger
-              className="relative z-30 order-2 pb-4 lg:order-1 lg:col-span-4 lg:pb-14"
+              className="flex items-center justify-between font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-artist-pink-fg sm:text-[11px]"
             >
-              <p className="max-w-xs text-sm leading-relaxed text-artist-pink-fg/95 md:text-[15px]">
+              <span>{spot.roleLabel}</span>
+              <span>{spot.brandLabel}</span>
+            </div>
+
+            {/* Centered specialty line */}
+            <p
+              data-artist-stagger
+              className="mt-7 text-center font-serif text-base italic tracking-[0.01em] text-artist-pink-fg md:mt-10 md:text-lg xl:text-xl"
+            >
+              {spot.specialties.map((item, idx) => (
+                <React.Fragment key={item}>
+                  {idx > 0 ? <span className="mx-2.5 opacity-70">&middot;</span> : null}
+                  <span>{item}</span>
+                </React.Fragment>
+              ))}
+            </p>
+
+            {/* Monumental display name behind portrait cutout */}
+            <h2
+              data-artist-stagger
+              className="relative z-10 mt-3 text-center font-serif text-[clamp(3rem,1.4rem+8.6vw,11.2rem)] font-normal uppercase leading-[0.88] tracking-[-0.02em] text-artist-pink-fg select-none md:mt-4"
+            >
+              {spot.artistName}
+            </h2>
+          </div>
+
+          {/* Layered 3-column lower showcase: Left bio | Large centered cutout flush to floor | Right quote */}
+          <div className="relative z-20 -mt-10 grid grid-cols-1 items-end gap-8 sm:-mt-16 md:-mt-24 lg:-mt-32 lg:grid-cols-12 lg:gap-8 xl:-mt-40">
+            <div
+              data-artist-stagger
+              className="relative z-30 order-2 pb-4 lg:order-1 lg:col-span-4 lg:pb-16 xl:pb-20"
+            >
+              <p className="max-w-[34ch] text-sm leading-relaxed text-artist-pink-fg md:text-base xl:text-[1.05rem]">
                 {spot.bio}
               </p>
             </div>
@@ -173,13 +175,13 @@ export function ArtistSpotlightCard() {
             <div className="order-1 flex justify-center self-end overflow-visible lg:order-2 lg:col-span-4">
               <div
                 data-artist-portrait
-                className="pointer-events-none relative aspect-[1080/1093] w-[360px] shrink-0 translate-x-[7%] select-none sm:w-[460px] md:w-[560px] lg:w-[660px] xl:w-[700px]"
+                className="pointer-events-none relative aspect-[1080/1093] w-[min(86vw,380px)] shrink-0 translate-x-[7%] select-none sm:w-[460px] md:w-[560px] lg:w-[clamp(560px,42vw,840px)]"
               >
                 <Image
                   src="/images/profile.png"
                   alt={spot.portraitAlt}
                   fill
-                  sizes="(max-width: 640px) 360px, (max-width: 1024px) 560px, 700px"
+                  sizes="(max-width: 640px) 380px, (max-width: 1024px) 560px, 44vw"
                   className="object-contain object-bottom drop-shadow-[0_18px_28px_rgba(45,10,20,0.22)]"
                 />
               </div>
@@ -187,9 +189,9 @@ export function ArtistSpotlightCard() {
 
             <div
               data-artist-stagger
-              className="relative z-30 order-3 pb-10 lg:col-span-4 lg:pb-14 lg:text-right"
+              className="relative z-30 order-3 pb-10 lg:col-span-4 lg:pb-16 lg:text-right xl:pb-20"
             >
-              <blockquote className="max-w-sm font-serif text-lg leading-[1.35] text-artist-pink-fg md:text-[1.4rem] lg:ml-auto">
+              <blockquote className="max-w-[26ch] font-serif text-lg leading-[1.32] text-artist-pink-fg md:text-[1.45rem] xl:text-[1.75rem] lg:ml-auto">
                 {spot.quote}
               </blockquote>
             </div>

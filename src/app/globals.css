@@ -31,16 +31,20 @@
   --status-error: #B42318;
 
   /* Fluid Type Scale */
-  --t-mega: clamp(2.85rem, 1.35rem + 5.8vw, 6.25rem);
-  --t-xl: clamp(2.15rem, 1.25rem + 3.2vw, 4rem);
-  --t-l: clamp(1.45rem, 1.12rem + 1.3vw, 2.25rem);
-  --t-m: clamp(1.125rem, 1.04rem + 0.4vw, 1.375rem);
-  --t-body: clamp(1rem, 0.96rem + 0.14vw, 1.0625rem);
+  --t-mega: clamp(2.85rem, 1.35rem + 5.8vw, 7.25rem);
+  --t-xl: clamp(2.15rem, 1.25rem + 3.4vw, 4.75rem);
+  --t-l: clamp(1.45rem, 1.12rem + 1.4vw, 2.5rem);
+  --t-m: clamp(1.125rem, 1.04rem + 0.45vw, 1.5rem);
+  --t-body: clamp(1rem, 0.96rem + 0.16vw, 1.0625rem);
   --t-ui: 0.875rem;
   --t-meta: 0.75rem;
 
   /* Layout & Layers */
-  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --nav-height: clamp(68px, 3.9rem, 80px);
+  --gutter: clamp(1.25rem, 2.6vw, 3.25rem);
+  --gutter-card: clamp(0.75rem, 1.3vw, 1.5rem);
+  --container-editorial: 2200px;
+  --container-app: 1760px;
   --z-content: 1;
   --z-header: 50;
   --z-drawer: 70;
@@ -110,6 +114,28 @@ html {
   text-size-adjust: none;
   background-color: var(--bg-ground);
   color: var(--ink-primary);
+}
+
+@media (min-width: 1536px) {
+  html {
+    font-size: clamp(16px, calc(0.72vw + 4.9px), 19.5px);
+  }
+}
+
+@layer components {
+  .shell-editorial {
+    width: 100%;
+    max-width: var(--container-editorial);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .shell-app {
+    width: 100%;
+    max-width: var(--container-app);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
 }
 
 body {

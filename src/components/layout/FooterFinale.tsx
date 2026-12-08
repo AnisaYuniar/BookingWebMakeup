@@ -13,13 +13,13 @@ export function FooterFinale() {
 
   return (
     <footer className="border-t border-hairline bg-surface text-ink">
-      <div className="mx-auto max-w-[1440px] px-5 py-16 md:px-10 md:py-24">
+      <div className="shell-editorial py-16 md:py-24">
         <div className="grid gap-12 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <p className="font-mono text-xs uppercase tracking-[0.16em] text-accent">
               {dict.footer.eyebrow}
             </p>
-            <h2 className="mt-4 max-w-[15ch] text-[clamp(2.15rem,1.4rem+3.2vw,4rem)] font-medium leading-[1.03] tracking-[-0.025em]">
+            <h2 className="mt-4 max-w-[15ch] text-[clamp(2.15rem,1.4rem+3.4vw,4.75rem)] font-medium leading-[1.03] tracking-[-0.025em]">
               {dict.footer.heading}
             </h2>
             <div className="mt-8 flex flex-wrap items-center gap-4">

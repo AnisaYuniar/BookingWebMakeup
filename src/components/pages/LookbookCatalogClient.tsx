@@ -466,7 +466,7 @@ export function LookbookCatalogClient() {
           setHoveredId(null);
           setCursorState((prev) => ({ ...prev, visible: false }));
         }}
-        className={`relative w-full overflow-visible lg:h-[calc(100dvh-68px)] lg:min-h-[640px] lg:overflow-clip lg:select-none ${
+        className={`relative w-full overflow-visible lg:-mt-[var(--nav-height)] lg:h-dvh lg:min-h-[640px] lg:overflow-clip lg:select-none ${
           isDragging ? "lg:cursor-grabbing" : "lg:cursor-grab"
         }`}
       >
@@ -664,15 +664,15 @@ export function LookbookCatalogClient() {
               setActiveLookId(null);
             }
           }}
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-ethos/76 text-ethos-fg backdrop-blur-xl"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-ethos/80 text-ethos-fg backdrop-blur-xl"
         >
           <div
             ref={modalCardRef}
-            className="grid h-full w-full max-w-[1380px] grid-cols-1 gap-6 overflow-y-auto px-5 py-6 md:px-10 md:py-8 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)] lg:items-center lg:gap-12 lg:overflow-hidden"
+            className="grid h-full w-full max-w-[min(92vw,1680px)] grid-cols-1 gap-6 overflow-y-auto px-5 py-6 md:px-10 md:py-8 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)] lg:items-center lg:gap-12 lg:overflow-hidden"
           >
             {/* Left: Large editorial portrait */}
             <div className="relative mx-auto w-full max-w-[620px] lg:max-w-none">
-              <div className="relative h-[46vh] min-h-[300px] w-full overflow-hidden rounded-2xl bg-black/20 shadow-2xl ring-1 ring-ethos-fg/15 lg:h-[min(82vh,760px)]">
+              <div className="relative h-[46vh] min-h-[300px] w-full overflow-hidden rounded-2xl bg-black/20 shadow-2xl ring-1 ring-ethos-fg/15 lg:h-[min(84dvh,860px)]">
                 <Image
                   src={activeLook.imageUrl}
                   alt={
@@ -689,10 +689,10 @@ export function LookbookCatalogClient() {
             </div>
 
             {/* Right: Metadata rows + Booking CTAs */}
-            <div className="flex flex-col justify-between gap-7 lg:h-[min(82vh,760px)] lg:py-2">
+            <div className="flex flex-col justify-between gap-7 lg:h-[min(84dvh,860px)] lg:py-2">
               {/* Top utility row */}
               <div className="flex items-center justify-between gap-4">
-                <span className="font-mono text-xs tabular-nums tracking-[0.18em] text-ethos-fg/85">
+                <span className="font-mono text-xs tabular-nums tracking-[0.18em] text-ethos-fg">
                   {String(activeIndex + 1).padStart(2, "0")} /{" "}
                   {String(filtered.length).padStart(2, "0")}
                 </span>
@@ -740,11 +740,11 @@ export function LookbookCatalogClient() {
                 <div>
                   <h2
                     id="gallery-modal-title"
-                    className="font-serif text-[clamp(2rem,1.2rem+2.6vw,3.5rem)] font-normal leading-[1.05] tracking-[-0.02em] text-ethos-fg"
+                    className="font-serif text-[clamp(2rem,1.2rem+2.8vw,4.25rem)] font-normal leading-[1.05] tracking-[-0.02em] text-ethos-fg"
                   >
                     {locale === "id" ? activeLook.titleId : activeLook.titleEn}
                   </h2>
-                  <p className="mt-3 max-w-lg text-sm leading-relaxed text-ethos-fg/85 md:text-base">
+                  <p className="mt-3 max-w-lg text-sm leading-relaxed text-ethos-fg md:text-base">
                     {locale === "id"
                       ? activeLook.summaryId
                       : activeLook.summaryEn}
@@ -753,7 +753,7 @@ export function LookbookCatalogClient() {
 
                 <dl className="divide-y divide-ethos-fg/20 border-y border-ethos-fg/20">
                   <div className="flex items-center justify-between gap-4 py-3.5">
-                    <dt className="font-mono text-xs uppercase tracking-[0.14em] text-ethos-fg/80">
+                    <dt className="font-mono text-xs uppercase tracking-[0.14em] text-ethos-fg">
                       {dict.lookbookSection.artistLabel}
                     </dt>
                     <dd className="flex items-center gap-2.5 text-sm font-medium text-ethos-fg">
@@ -771,7 +771,7 @@ export function LookbookCatalogClient() {
                   </div>
 
                   <div className="flex items-center justify-between gap-4 py-3.5">
-                    <dt className="font-mono text-xs uppercase tracking-[0.14em] text-ethos-fg/80">
+                    <dt className="font-mono text-xs uppercase tracking-[0.14em] text-ethos-fg">
                       {dict.lookbookSection.packageLabel}
                     </dt>
                     <dd className="text-right text-sm font-medium text-ethos-fg">
@@ -782,7 +782,7 @@ export function LookbookCatalogClient() {
                   </div>
 
                   <div className="flex items-center justify-between gap-4 py-3.5">
-                    <dt className="font-mono text-xs uppercase tracking-[0.14em] text-ethos-fg/80">
+                    <dt className="font-mono text-xs uppercase tracking-[0.14em] text-ethos-fg">
                       {dict.lookbookSection.priceLabel}
                     </dt>
                     <dd className="font-mono text-sm font-medium tabular-nums text-ethos-fg">
@@ -791,7 +791,7 @@ export function LookbookCatalogClient() {
                   </div>
 
                   <div className="flex items-center justify-between gap-4 py-3.5">
-                    <dt className="font-mono text-xs uppercase tracking-[0.14em] text-ethos-fg/80">
+                    <dt className="font-mono text-xs uppercase tracking-[0.14em] text-ethos-fg">
                       {dict.lookbookSection.durationLabel}
                     </dt>
                     <dd className="font-mono text-sm tabular-nums text-ethos-fg">

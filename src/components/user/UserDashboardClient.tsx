@@ -283,7 +283,7 @@ export function UserDashboardClient({
   };
 
   return (
-    <section className="mx-auto max-w-[1440px] px-5 py-12 md:px-10 md:py-16">
+    <section className="shell-app py-12 md:py-16">
       <div className="flex flex-wrap items-start justify-between gap-6 border-b border-hairline pb-8">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">
