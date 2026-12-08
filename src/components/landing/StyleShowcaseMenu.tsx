@@ -12,7 +12,7 @@ import { useLocale } from "@/lib/i18n/context";
 export function StyleShowcaseMenu() {
   const { locale, dict } = useLocale();
   const listRef = useRef<HTMLUListElement | null>(null);
-  const zCounterRef = useRef(30);
+  const zCounterRef = useRef(1);
   const activeRowRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -219,7 +219,7 @@ export function StyleShowcaseMenu() {
   return (
     <section
       aria-label={dict.styleDirectory.centerColumn}
-      className="bg-ground pt-14 pb-28 text-ink md:pt-20 md:pb-36"
+      className="relative isolate z-[var(--z-content)] bg-ground pt-14 pb-28 text-ink md:pt-20 md:pb-36"
     >
       <h2 className="sr-only">{dict.styleDirectory.centerColumn}</h2>
 

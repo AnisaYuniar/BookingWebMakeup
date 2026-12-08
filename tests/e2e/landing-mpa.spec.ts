@@ -172,6 +172,19 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     }
 
     const primaryNav = page.getByRole("navigation", { name: "Primary navigation" });
+    const navTexts = (await primaryNav.locator("a").allInnerTexts()).map((t) =>
+      t.trim(),
+    );
+    expect(navTexts).toEqual([
+      "HOME",
+      "GALLERY",
+      "ARTIST",
+      "Nicha",
+      "PACKAGES",
+      "RESERVE",
+      "MY BOOKINGS",
+    ]);
+
     const homeNavPath = primaryNav
       .getByRole("link", { name: "HOME" })
       .locator(".sonder-nav-stroke");
@@ -194,9 +207,15 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     await expect(mosaicImages).toHaveCount(7);
     await expect(heroSection.locator("a, button")).toHaveCount(0);
 
-    const ethosLabel = page.getByText("OUR ETHOS");
-    await ethosLabel.scrollIntoViewIfNeeded();
-    await expect(ethosLabel).toBeVisible();
+    const ethosQuote = page.getByTestId("ethos-quote");
+    await ethosQuote.scrollIntoViewIfNeeded();
+    await expect(ethosQuote).toBeVisible();
+    await expect(ethosQuote.locator("img")).toHaveCount(4);
+    await expect(ethosQuote.locator('[data-ethos-chip="0"]')).toHaveAttribute(
+      "data-open",
+      "true",
+      { timeout: 3000 },
+    );
 
     const styleDirectory = page.getByRole("region", {
       name: /Kategori Riasan Atelier|Curated Studio Artistry/i,
@@ -207,6 +226,38 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     await styleRow.scrollIntoViewIfNeeded();
     await styleRow.hover();
     await expect(styleRow).toBeVisible();
+
+    // Ensure hovered style row/cards stay strictly below fixed header nav
+    const headerTopHit = await page.evaluate(() => {
+      const el = document.elementFromPoint(720, 34);
+      return Boolean(el?.closest("header"));
+    });
+    expect(headerTopHit).toBe(true);
+
+    // Verify pink Artist Spotlight card below style list with Nicha cutout portrait
+    const artistCard = page.getByTestId("artist-spotlight-card");
+    await artistCard.scrollIntoViewIfNeeded();
+    await expect(artistCard.getByRole("heading", { name: /Nicha Elara/i })).toBeVisible();
+    await expect(artistCard.locator("img").first()).toBeVisible();
+
+    // Verify horizontal stacking client reviews section right after spotlight card
+    const reviewsSection = page.getByTestId("reviews-horizontal-section");
+    await reviewsSection.scrollIntoViewIfNeeded();
+    await expect(reviewsSection).toBeVisible();
+    await expect(reviewsSection.locator("[data-review-card]")).toHaveCount(5);
+
+    // Verify editorial FAQ accordion section replacing Packages on Home
+    const faqSection = page.getByTestId("faq-section");
+    await faqSection.scrollIntoViewIfNeeded();
+    await expect(faqSection).toBeVisible();
+    const faqTriggers = faqSection.locator("button[aria-expanded]");
+    await expect(faqTriggers).toHaveCount(7);
+    await expect(faqTriggers.nth(0)).toHaveAttribute("aria-expanded", "false");
+    await faqTriggers.nth(0).click();
+    await expect(faqTriggers.nth(0)).toHaveAttribute("aria-expanded", "true");
+    await faqTriggers.nth(1).click();
+    await expect(faqTriggers.nth(0)).toHaveAttribute("aria-expanded", "true");
+    await expect(faqTriggers.nth(1)).toHaveAttribute("aria-expanded", "true");
 
     // Navigate via MY BOOKINGS -> /login and verify active underline + Register tab toggle
     await page
@@ -222,6 +273,66 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     ).toHaveCSS("opacity", "1");
     await page.getByRole("tab", { name: /Daftar Akun|Register/i }).click();
     await expect(page.locator("#auth-full-name")).toBeVisible();
+  });
+
+  test("renders 11 parallax gallery portraits and interactive Velvet lightbox booking modal", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/lookbook", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("html")).toHaveClass(/is-loaded/, {
+      timeout: 4500,
+    });
+
+    const cards = page.locator("[data-gallery-card]");
+    await expect(cards).toHaveCount(11);
+    await expect(page.locator("[data-gallery-overlay-control] a")).toHaveCount(0);
+
+    // Confirm ambient parallax drift runs while pointer is not hovering any card
+    const col0 = page.locator("[data-gallery-stage] > div > div").first();
+    const t0 = await col0.evaluate((el) => getComputedStyle(el).transform);
+    await page.waitForTimeout(450);
+    const t1 = await col0.evaluate((el) => getComputedStyle(el).transform);
+    expect(t1).not.toBe(t0);
+
+    // Filter to Regular Makeup and back to All via bottom inline dropdown
+    const filterTrigger = page.locator("[data-gallery-filter-trigger]");
+    await filterTrigger.click();
+    await page.getByRole("menuitemradio", { name: /Regular Makeup/i }).click();
+    const regularCount = await cards.count();
+    expect(regularCount).toBeGreaterThan(0);
+    expect(regularCount).toBeLessThan(11);
+
+    await filterTrigger.click();
+    await page.getByRole("menuitemradio", { name: /^(Semua|All)/i }).click();
+    await expect(cards).toHaveCount(11);
+
+    // Click first card to open Velvet Lightbox Modal
+    await cards.first().click();
+    const modal = page.getByRole("dialog");
+    await expect(modal).toBeVisible();
+    await expect(modal.getByText("Nicha Elara")).toBeVisible();
+    await expect(modal.getByText(/^(PAKET|PACKAGE)$/)).toBeVisible();
+    await expect(modal.getByText(/^(HARGA|PRICE)$/)).toBeVisible();
+    await expect(modal.getByText(/^(DURASI|DURATION)$/)).toBeVisible();
+
+    // Check WCAG contrast inside open modal
+    const modalAxe = await new AxeBuilder({ page }).analyze();
+    const modalSevere = modalAxe.violations.filter(
+      (v) => v.impact === "critical" || v.impact === "serious",
+    );
+    expect(modalSevere).toEqual([]);
+
+    // Close modal via CLOSE button
+    await modal.getByRole("button", { name: /TUTUP|CLOSE/i }).click();
+    await expect(modal).toBeHidden();
+
+    // Re-open and book directly into /book
+    await cards.first().click();
+    await expect(modal).toBeVisible();
+    await modal.locator("[data-modal-book-cta]").click();
+    await page.waitForURL("**/book");
+    await expect(page.locator("h1")).toContainText(/Pembuatan Jadwal|Schedule/);
   });
 
   test("honors reduced motion preference, redirects /track, and returns 404 on unknown routes", async ({

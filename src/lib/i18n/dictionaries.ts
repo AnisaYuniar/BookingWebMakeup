@@ -41,6 +41,15 @@ export type Dictionary = {
     lead: string;
     allFilter: string;
     hoverLabel: string;
+    dragHint: string;
+    dragCursor: string;
+    closeLabel: string;
+    artistLabel: string;
+    packageLabel: string;
+    priceLabel: string;
+    durationLabel: string;
+    bookPackageCta: string;
+    allPackagesCta: string;
   };
   packagesSection: {
     heading: string;
@@ -57,6 +66,12 @@ export type Dictionary = {
   ethosSection: {
     eyebrow: string;
     statement: string;
+    quoteLines: [
+      [string, string],
+      [string, string],
+      [string, string],
+      [string, string],
+    ];
     ctaLabel: string;
   };
   styleDirectory: {
@@ -65,8 +80,23 @@ export type Dictionary = {
     rightColumn: string;
     viewStyle: string;
   };
+  artistSpotlight: {
+    roleLabel: string;
+    brandLabel: string;
+    specialties: string[];
+    artistName: string;
+    bio: string;
+    quote: string;
+    portraitAlt: string;
+  };
   testimonialsSection: {
     heading: string;
+    ctaLabel: string;
+  };
+  faqSection: {
+    headingLine1: string;
+    headingLine2: string;
+    ariaLabel: string;
   };
   footer: {
     eyebrow: string;
@@ -187,6 +217,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
       lead: "Pilih karakter riasan dari hasil kerja atelier, lengkap dengan durasi pengerjaan dan paket terkait.",
       allFilter: "Semua",
       hoverLabel: "Lihat",
+      dragHint: "Geser atau scroll untuk menjelajah",
+      dragCursor: "GESER",
+      closeLabel: "TUTUP",
+      artistLabel: "ARTIS",
+      packageLabel: "PAKET",
+      priceLabel: "HARGA",
+      durationLabel: "DURASI",
+      bookPackageCta: "RESERVASI PAKET INI",
+      allPackagesCta: "SEMUA PAKET",
     },
     packagesSection: {
       heading: "Paket & Durasi Terukur",
@@ -203,7 +242,13 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ethosSection: {
       eyebrow: "OUR ETHOS",
       statement:
-        "Kami membangun Make Up by Nicha untuk menghadirkan ketenangan persiapan, transparansi jadwal, dan riasan yang menghormati karakter wajah Anda.",
+        "Setiap riasan dirancang dari kulit asli yang bernapas segar, hadir di ketenangan jadwal pasti, untuk karakter wajah Anda.",
+      quoteLines: [
+        ["Setiap riasan", "dirancang dari"],
+        ["kulit asli yang bernapas", "segar,"],
+        ["hadir", "di ketenangan jadwal pasti,"],
+        ["untuk karakter", "wajah Anda."],
+      ],
       ctaLabel: "Reservasi Jadwal",
     },
     styleDirectory: {
@@ -212,8 +257,24 @@ export const dictionaries: Record<Locale, Dictionary> = {
       rightColumn: "Galeri",
       viewStyle: "Lihat Gaya",
     },
+    artistSpotlight: {
+      roleLabel: "MAKEUP ARTIST",
+      brandLabel: "NICHA",
+      specialties: ["Graduation", "Wedding Guest", "Engagement", "Prom & Party"],
+      artistName: "Nicha Elara",
+      bio: "Sebagai pendiri sekaligus makeup artist utama Make Up by Nicha, Nicha merancang setiap sesi secara personal untuk menghadirkan kulit halus tahan lama, jadwal tanpa terburu-buru, dan arah warna yang menyatu alami dengan karakter setiap klien.",
+      quote:
+        "\"Riasan terbaik tidak pernah menyembunyikan diri Anda, melainkan membawa rasa tenang dan percaya diri sejak menit pertama duduk di depan cermin hingga akhir acara.\"",
+      portraitAlt: "Potret Nicha Elara, makeup artist dan pendiri Make Up by Nicha",
+    },
     testimonialsSection: {
-      heading: "Catatan Klien",
+      heading: "Cerita Klien",
+      ctaLabel: "Lihat Paket",
+    },
+    faqSection: {
+      headingLine1: "ADA",
+      headingLine2: "PERTANYAAN?",
+      ariaLabel: "Pertanyaan yang sering diajukan tentang layanan Make Up by Nicha",
     },
     footer: {
       eyebrow: "SIAP UNTUK TANGGAL ANDA",
@@ -333,6 +394,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
       lead: "Browse finished atelier looks by mood and finish, paired directly with duration and package options.",
       allFilter: "All",
       hoverLabel: "View",
+      dragHint: "Drag or scroll to explore",
+      dragCursor: "DRAG",
+      closeLabel: "CLOSE",
+      artistLabel: "ARTIST",
+      packageLabel: "PACKAGE",
+      priceLabel: "PRICE",
+      durationLabel: "DURATION",
+      bookPackageCta: "BOOK THIS PACKAGE",
+      allPackagesCta: "ALL PACKAGES",
     },
     packagesSection: {
       heading: "Measured Packages & Timing",
@@ -349,7 +419,13 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ethosSection: {
       eyebrow: "OUR ETHOS",
       statement:
-        "We built Make Up by Nicha to bring unhurried timing, transparent preparation, and artistry tailored to natural facial structure.",
+        "Our artistry is crafted for real breathable skin finish, calm punctual studio hours, and your natural features.",
+      quoteLines: [
+        ["Our artistry", "is crafted for"],
+        ["real breathable skin", "finish,"],
+        ["calm", "punctual studio hours, and"],
+        ["your natural", "features."],
+      ],
       ctaLabel: "Book a Session",
     },
     styleDirectory: {
@@ -358,8 +434,24 @@ export const dictionaries: Record<Locale, Dictionary> = {
       rightColumn: "Lookbook",
       viewStyle: "View Style",
     },
+    artistSpotlight: {
+      roleLabel: "MAKEUP ARTIST",
+      brandLabel: "NICHA",
+      specialties: ["Graduation", "Wedding Guest", "Engagement", "Prom & Party"],
+      artistName: "Nicha Elara",
+      bio: "As the founder and lead makeup artist behind Make Up by Nicha, Nicha approaches every appointment personally with breathable long-wear complexion work, unhurried studio timing, and shade harmony tailored to each client.",
+      quote:
+        "\"The best makeup never hides who you are; it brings calm preparation and quiet confidence from your first minute in the chair through the final photograph.\"",
+      portraitAlt: "Portrait of Nicha Elara, founder and lead makeup artist at Make Up by Nicha",
+    },
     testimonialsSection: {
-      heading: "Client Notes",
+      heading: "Client Stories",
+      ctaLabel: "View Packages",
+    },
+    faqSection: {
+      headingLine1: "GOT A",
+      headingLine2: "QUESTION?",
+      ariaLabel: "Frequently asked questions about Make Up by Nicha services",
     },
     footer: {
       eyebrow: "READY WHEN YOUR DATE IS",

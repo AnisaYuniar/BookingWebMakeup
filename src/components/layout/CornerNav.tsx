@@ -25,22 +25,22 @@ const LEFT_NAV: NavItem[] = [
     strokePath: "M2 8 Q 22 2, 44 6 T 76 5 M12 10 Q 38 6, 62 9",
   },
   {
-    href: "/book",
-    label: "RESERVE",
-    strokePath: "M2 6 C 22 9, 52 2, 76 6",
+    href: "/about",
+    label: "ARTIST",
+    strokePath: "M2 6 Q 10 2, 18 6 T 34 6 T 50 6 T 66 6 T 76 5",
   },
 ];
 
 const RIGHT_NAV: NavItem[] = [
   {
-    href: "/about",
-    label: "ARTIST",
-    strokePath: "M2 6 Q 10 2, 18 6 T 34 6 T 50 6 T 66 6 T 76 5",
+    href: "/packages",
+    label: "PACKAGES",
+    strokePath: "M3 7 C 20 10, 42 2, 74 6",
   },
   {
-    href: "/packages",
-    label: "STYLES",
-    strokePath: "M3 7 C 20 10, 42 2, 74 6",
+    href: "/book",
+    label: "RESERVE",
+    strokePath: "M2 6 C 22 9, 52 2, 76 6",
   },
   {
     href: "/login",
@@ -60,9 +60,8 @@ function SonderNavLink({
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`group relative inline-flex shrink-0 flex-col items-center py-2 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors hover:text-ink ${
-        active ? "font-semibold text-ink" : "font-medium text-ink/80"
-      }`}
+      className={`group relative inline-flex shrink-0 flex-col items-center py-2 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors hover:text-ink ${active ? "font-semibold text-ink" : "font-medium text-ink/80"
+        }`}
     >
       <span>{item.label}</span>
       <svg
@@ -214,9 +213,8 @@ export function CornerNav() {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setOpenPathname(null)}
-                  className={`font-serif text-3xl uppercase tracking-[0.04em] ${
-                    active ? "italic text-accent" : "text-ink"
-                  }`}
+                  className={`font-serif text-3xl uppercase tracking-[0.04em] ${active ? "italic text-accent" : "text-ink"
+                    }`}
                 >
                   {item.label}
                 </Link>

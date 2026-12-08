@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { faqItems } from "@/data/faq";
 import { lookbookItems } from "@/data/lookbook";
 import { servicePackages } from "@/data/packages";
 import { heroMosaicTiles, styleShowcaseRows } from "@/data/showcase";
@@ -14,7 +15,7 @@ describe("typed landing data integrity", () => {
   it("links every lookbook item to an active service package slug", () => {
     const packageIds = new Set(servicePackages.map((p) => p.id));
     expect(servicePackages.length).toBe(8);
-    expect(lookbookItems.length).toBeGreaterThanOrEqual(4);
+    expect(lookbookItems.length).toBe(11);
     for (const look of lookbookItems) {
       expect(packageIds.has(look.packageId)).toBe(true);
     }
@@ -38,6 +39,7 @@ describe("typed landing data integrity", () => {
     const paths = [
       site.hero.imageSrc,
       site.about.imageSrc,
+      "/images/nicha.png",
       ...site.ritualFrames.map((r) => r.imageSrc),
       ...servicePackages.map((p) => p.imageUrl),
       ...lookbookItems.map((l) => l.imageUrl),
@@ -64,7 +66,9 @@ describe("typed landing data integrity", () => {
       heroMosaicTiles,
       styleShowcaseRows,
       testimonials,
+      faqItems,
     });
+    expect(faqItems.length).toBe(7);
     expect(serialized).not.toMatch(/[\u2013\u2014]/);
     expect(serialized).not.toMatch(BANNED_COPY);
   });
