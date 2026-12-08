@@ -86,11 +86,62 @@ export function BookShellClient() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [availableSlots, setAvailableSlots] = useState<string[]>(START_HOURS);
+  const [isStudioOpen, setIsStudioOpen] = useState(true);
+  const [loadedSlotKey, setLoadedSlotKey] = useState<string | null>(null);
+  const [refFiles, setRefFiles] = useState<File[]>([]);
+  const [refError, setRefError] = useState<string | null>(null);
+  const [guestTokens, setGuestTokens] = useState<Record<string, string>>({});
 
   const [ticketQuery, setTicketQuery] = useState("");
   const [activeTicket, setActiveTicket] = useState<BookingTicket | null>(null);
   const [lookupFeedback, setLookupFeedback] = useState<string | null>(null);
   const [confirmingPayment, setConfirmingPayment] = useState(false);
+  const [proofSender, setProofSender] = useState("");
+  const [proofEmail, setProofEmail] = useState("");
+  const [proofRefNo, setProofRefNo] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofFeedback, setProofFeedback] = useState<string | null>(null);
+
+  const estimatedBlockedWithTravel =
+    summary.totalBlockedMinutes + (serviceLocation === "HOME_SERVICE" ? 30 : 0);
+  const currentSlotKey = `${eventDate}:${Math.max(30, estimatedBlockedWithTravel)}`;
+  const slotsLoading = loadedSlotKey !== currentSlotKey;
+
+  useEffect(() => {
+    const duration = Math.max(30, estimatedBlockedWithTravel);
+    const key = `${eventDate}:${duration}`;
+    let cancelled = false;
+
+    void fetch(
+      `/api/slots?date=${encodeURIComponent(eventDate)}&duration=${duration}`,
+    )
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as { isOpen: boolean; slots: string[] };
+      })
+      .then((data) => {
+        if (cancelled || !data) return;
+        setIsStudioOpen(data.isOpen);
+        setAvailableSlots(data.slots);
+        setStartTime((prev) =>
+          data.slots.includes(prev) ? prev : (data.slots[0] ?? ""),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setIsStudioOpen(true);
+          setAvailableSlots(START_HOURS);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedSlotKey(key);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [eventDate, estimatedBlockedWithTravel]);
 
   const lookupTicket = useCallback(async (rawCode: string, syncInput = false) => {
     const normalized = rawCode.trim().toUpperCase();
@@ -107,7 +158,22 @@ export function BookShellClient() {
 
     let found: BookingTicket | null = localFirst;
     try {
-      const res = await fetch(`/api/bookings/track?code=${encodeURIComponent(normalized)}`);
+      const urlToken =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("token")
+          : null;
+      const savedToken =
+        urlToken ??
+        guestTokens[normalized] ??
+        (typeof window !== "undefined"
+          ? window.sessionStorage.getItem(`nicha-token-${normalized}`)
+          : null);
+      const tokenParam = savedToken
+        ? `&token=${encodeURIComponent(savedToken)}`
+        : "";
+      const res = await fetch(
+        `/api/bookings/track?code=${encodeURIComponent(normalized)}${tokenParam}`,
+      );
       if (res.ok) {
         const json = (await res.json()) as { ticket?: BookingTicket | null };
         if (json.ticket) {
@@ -119,6 +185,9 @@ export function BookShellClient() {
     }
 
     setActiveTicket(found);
+    if (found) {
+      setProofSender((prev) => prev || found.customerName);
+    }
     setLookupFeedback(
       found
         ? null
@@ -126,7 +195,7 @@ export function BookShellClient() {
           ? `Tiket ${normalized} tidak ditemukan. Periksa kembali kode atau buat jadwal baru.`
           : `Ticket ${normalized} was not found. Check the code or submit a schedule above.`,
     );
-  }, [locale]);
+  }, [guestTokens, locale]);
 
   useEffect(() => {
     if (
@@ -160,12 +229,48 @@ export function BookShellClient() {
     }
   }, [lookupTicket]);
 
+  const handleReferenceFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setRefError(null);
+    const selected = Array.from(e.target.files ?? []);
+    if (selected.length > 3) {
+      setRefError(
+        locale === "id"
+          ? "Maksimal 3 foto referensi yang dapat diunggah."
+          : "Maximum 3 reference photos allowed.",
+      );
+      return;
+    }
+    const invalid = selected.find(
+      (f) =>
+        !["image/jpeg", "image/png", "image/webp"].includes(f.type) ||
+        f.size > 5 * 1024 * 1024,
+    );
+    if (invalid) {
+      setRefError(
+        locale === "id"
+          ? "Foto referensi harus JPG/PNG/WEBP dan maksimal 5 MB per file."
+          : "Reference images must be JPG/PNG/WEBP and at most 5 MB each.",
+      );
+      return;
+    }
+    setRefFiles(selected);
+  };
+
   const handleCreateSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
 
     if (items.length === 0) {
       setSubmitError(dict.bookShell.noItemsBody);
+      return;
+    }
+
+    if (!startTime) {
+      setSubmitError(
+        locale === "id"
+          ? "Tidak ada slot jam tersedia pada tanggal tersebut. Pilih tanggal lain."
+          : "No available time slots on that date. Please pick another date.",
+      );
       return;
     }
 
@@ -180,26 +285,40 @@ export function BookShellClient() {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName,
-          customerEmail,
-          customerPhone,
-          serviceLocation,
-          serviceAddress: serviceLocation === "HOME_SERVICE" ? serviceAddress : undefined,
-          eventDate,
-          startTime,
-          paymentMethodCode,
-          skinNotes: skinNotes || undefined,
-          userId,
-          locale,
-          items,
-        }),
-      });
+      const bookingPayload = {
+        customerName,
+        customerEmail,
+        customerPhone,
+        serviceLocation,
+        serviceAddress: serviceLocation === "HOME_SERVICE" ? serviceAddress : undefined,
+        eventDate,
+        startTime,
+        paymentMethodCode,
+        skinNotes: skinNotes || undefined,
+        userId,
+        locale,
+        items,
+      };
 
-      const payload = (await res.json()) as { ticket?: BookingTicket; error?: string };
+      let res: Response;
+      if (refFiles.length > 0) {
+        const formData = new FormData();
+        formData.set("payload", JSON.stringify(bookingPayload));
+        refFiles.forEach((f) => formData.append("refFiles", f));
+        res = await fetch("/api/bookings", { method: "POST", body: formData });
+      } else {
+        res = await fetch("/api/bookings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bookingPayload),
+        });
+      }
+
+      const payload = (await res.json()) as {
+        ticket?: BookingTicket;
+        accessToken?: string;
+        error?: string;
+      };
       if (!res.ok || !payload.ticket) {
         setSubmitError(
           payload.error ||
@@ -210,10 +329,26 @@ export function BookShellClient() {
         return;
       }
 
+      if (payload.accessToken) {
+        setGuestTokens((prev) => ({
+          ...prev,
+          [payload.ticket!.code]: payload.accessToken!,
+        }));
+        if (typeof window !== "undefined") {
+          window.sessionStorage.setItem(
+            `nicha-token-${payload.ticket.code}`,
+            payload.accessToken,
+          );
+        }
+      }
+
       saveBookingTicket(payload.ticket);
       setActiveTicket(payload.ticket);
       setTicketQuery(payload.ticket.code);
+      setProofSender(payload.ticket.customerName);
+      setProofEmail(customerEmail);
       setLookupFeedback(null);
+      setRefFiles([]);
       clearCart();
 
       const trackEl = document.getElementById("track");
@@ -229,26 +364,72 @@ export function BookShellClient() {
     }
   };
 
-  const handleConfirmPayment = async () => {
+  const handleConfirmPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!activeTicket) return;
+    setProofFeedback(null);
+
+    const sender = (proofSender || activeTicket.customerName).trim();
+    if (sender.length < 2) {
+      setProofFeedback(
+        locale === "id"
+          ? "Isi nama pengirim rekening minimal 2 karakter."
+          : "Enter the sender name (min 2 characters).",
+      );
+      return;
+    }
+
+    if (activeTicket.persistence === "database" && !proofFile) {
+      setProofFeedback(
+        locale === "id"
+          ? "Pilih foto bukti transfer terlebih dahulu."
+          : "Please choose a transfer receipt image.",
+      );
+      return;
+    }
+
     setConfirmingPayment(true);
     const note =
       locale === "id"
-        ? `Konfirmasi transfer dikirim oleh ${activeTicket.customerName} untuk verifikasi admin.`
-        : `Transfer confirmation submitted by ${activeTicket.customerName} for admin review.`;
+        ? `Bukti transfer dikirim oleh ${sender} untuk verifikasi admin.`
+        : `Payment proof submitted by ${sender} for admin review.`;
 
-    try {
-      await fetch("/api/bookings/track", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code: activeTicket.code,
-          senderName: activeTicket.customerName,
-          note,
-        }),
-      });
-    } catch {
-      // Proceed with local ticket update
+    if (activeTicket.persistence === "database" && proofFile) {
+      try {
+        const formData = new FormData();
+        formData.set("code", activeTicket.code);
+        formData.set("bankSenderName", sender);
+        if (proofRefNo.trim()) formData.set("referenceNumber", proofRefNo.trim());
+        const savedToken =
+          guestTokens[activeTicket.code] ??
+          (typeof window !== "undefined"
+            ? window.sessionStorage.getItem(`nicha-token-${activeTicket.code}`)
+            : null);
+        if (savedToken) formData.set("token", savedToken);
+        if (proofEmail.trim()) formData.set("email", proofEmail.trim());
+        formData.set("proofFile", proofFile);
+
+        const res = await fetch("/api/bookings/proof", {
+          method: "POST",
+          body: formData,
+        });
+        const json = (await res.json()) as {
+          ok?: boolean;
+          message?: string;
+          error?: string;
+        };
+        if (!res.ok || !json.ok) {
+          setProofFeedback(json.error ?? "Gagal mengirim bukti transfer.");
+          setConfirmingPayment(false);
+          return;
+        }
+        setProofFeedback(json.message ?? note);
+        setProofFile(null);
+      } catch {
+        setProofFeedback("Gangguan jaringan saat mengunggah bukti transfer.");
+        setConfirmingPayment(false);
+        return;
+      }
     }
 
     const updated = updateLocalTicketStatus(
@@ -266,9 +447,6 @@ export function BookShellClient() {
     e.preventDefault();
     void lookupTicket(ticketQuery);
   };
-
-  const estimatedBlockedWithTravel =
-    summary.totalBlockedMinutes + (serviceLocation === "HOME_SERVICE" ? 30 : 0);
 
   return (
     <section className="mx-auto max-w-[1440px] px-5 py-16 md:px-10 md:py-24">
@@ -406,19 +584,32 @@ export function BookShellClient() {
                 {locale === "id" ? "Tambah Add-on Cepat" : "Quick Add-ons"}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {addOns.map((addon) => (
-                  <button
-                    key={addon.id}
-                    type="button"
-                    onClick={() => addPackage(addon.id, false)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                  >
-                    <Plus size={12} aria-hidden="true" />
-                    <span>
-                      {addon.nameId} ({formatIdr(addon.priceIdr)})
-                    </span>
-                  </button>
-                ))}
+                {addOns.map((addon) => {
+                  const isSelected = items.some(
+                    (item) => item.packageId === addon.id,
+                  );
+                  return (
+                    <button
+                      key={addon.id}
+                      type="button"
+                      disabled={isSelected}
+                      aria-disabled={isSelected}
+                      onClick={() => {
+                        if (!isSelected) addPackage(addon.id, false);
+                      }}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-hairline disabled:hover:text-ink"
+                    >
+                      {isSelected ? (
+                        <CheckCircle size={12} aria-hidden="true" />
+                      ) : (
+                        <Plus size={12} aria-hidden="true" />
+                      )}
+                      <span>
+                        {addon.nameId} ({formatIdr(addon.priceIdr)})
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ) : null}
@@ -517,14 +708,27 @@ export function BookShellClient() {
               <select
                 id="book-time"
                 value={startTime}
+                disabled={slotsLoading || availableSlots.length === 0}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-xl border border-ink/25 bg-ground px-3 text-sm text-ink"
+                className="mt-1.5 h-11 w-full rounded-xl border border-ink/25 bg-ground px-3 text-sm text-ink disabled:opacity-60"
               >
-                {START_HOURS.map((hour) => (
-                  <option key={hour} value={hour}>
-                    {hour} WIB
+                {availableSlots.length === 0 ? (
+                  <option value="">
+                    {!isStudioOpen
+                      ? locale === "id"
+                        ? "Studio Tutup"
+                        : "Studio Closed"
+                      : locale === "id"
+                        ? "Slot Penuh"
+                        : "No Slots Left"}
                   </option>
-                ))}
+                ) : (
+                  availableSlots.map((hour) => (
+                    <option key={hour} value={hour}>
+                      {hour} WIB
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 
@@ -619,6 +823,36 @@ export function BookShellClient() {
               }
               className="mt-1.5 w-full rounded-xl border border-ink/25 bg-ground px-4 py-2.5 text-sm text-ink placeholder:text-muted/70"
             />
+          </div>
+
+          <div className="mt-4">
+            <label
+              htmlFor="book-references"
+              className="block font-mono text-xs uppercase tracking-[0.1em] text-muted"
+            >
+              {locale === "id"
+                ? "Foto Referensi Makeup (Maks 3 file, JPG/PNG/WEBP, 5 MB)"
+                : "Makeup Reference Photos (Max 3 files, JPG/PNG/WEBP, 5 MB)"}
+            </label>
+            <input
+              id="book-references"
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleReferenceFilesChange}
+              className="mt-1.5 block w-full text-xs text-muted file:mr-3 file:rounded-full file:border file:border-ink/25 file:bg-surface file:px-4 file:py-2 file:text-xs file:font-medium file:text-ink"
+            />
+            {refFiles.length > 0 ? (
+              <p className="mt-1.5 font-mono text-xs text-ink">
+                {refFiles.length} {locale === "id" ? "foto dipilih" : "photo(s) selected"}:{" "}
+                {refFiles.map((f) => f.name).join(", ")}
+              </p>
+            ) : null}
+            {refError ? (
+              <p role="alert" className="mt-1.5 text-xs text-accent">
+                {refError}
+              </p>
+            ) : null}
           </div>
 
           {submitError ? (
@@ -787,22 +1021,81 @@ export function BookShellClient() {
                   </ol>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-hairline pt-5">
-                  {activeTicket.status === "PENDING_PAYMENT" ? (
-                    <button
-                      type="button"
-                      disabled={confirmingPayment}
-                      onClick={handleConfirmPayment}
-                      className="inline-flex h-10 items-center rounded-full bg-accent px-5 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60"
-                    >
-                      {confirmingPayment
-                        ? locale === "id"
-                          ? "Mengirim Konfirmasi..."
-                          : "Submitting..."
-                        : locale === "id"
-                          ? "Konfirmasi Sudah Transfer"
-                          : "Confirm Transfer Sent"}
-                    </button>
+                <div className="mt-6 border-t border-hairline pt-5">
+                  {activeTicket.status === "PENDING_PAYMENT" ||
+                  activeTicket.status === "PAYMENT_REJECTED" ? (
+                    <form onSubmit={handleConfirmPayment} className="mb-4 space-y-3">
+                      <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">
+                        {locale === "id"
+                          ? "Upload Bukti Pembayaran"
+                          : "Upload Payment Proof"}
+                      </p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <input
+                          type="text"
+                          required
+                          value={proofSender}
+                          onChange={(e) => setProofSender(e.target.value)}
+                          placeholder={
+                            locale === "id"
+                              ? "Nama pengirim rekening"
+                              : "Bank sender name"
+                          }
+                          className="h-10 rounded-xl border border-ink/25 bg-ground px-3 text-xs text-ink"
+                        />
+                        <input
+                          type="email"
+                          value={proofEmail}
+                          onChange={(e) => setProofEmail(e.target.value)}
+                          placeholder={
+                            locale === "id"
+                              ? "Email pemesan (untuk verifikasi tamu)"
+                              : "Booking email (for guest verification)"
+                          }
+                          className="h-10 rounded-xl border border-ink/25 bg-ground px-3 text-xs text-ink"
+                        />
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <input
+                          type="text"
+                          value={proofRefNo}
+                          onChange={(e) => setProofRefNo(e.target.value)}
+                          placeholder={
+                            locale === "id"
+                              ? "No. referensi transfer (opsional)"
+                              : "Transfer reference no. (optional)"
+                          }
+                          className="h-10 rounded-xl border border-ink/25 bg-ground px-3 text-xs text-ink"
+                        />
+                        <input
+                          id="track-proof-file"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) =>
+                            setProofFile(e.target.files?.[0] ?? null)
+                          }
+                          className="block w-full text-xs text-muted file:mr-3 file:rounded-full file:border file:border-ink/25 file:bg-surface file:px-3 file:py-2 file:text-xs file:font-medium file:text-ink"
+                        />
+                      </div>
+                      {proofFeedback ? (
+                        <p role="status" className="text-xs text-ink">
+                          {proofFeedback}
+                        </p>
+                      ) : null}
+                      <button
+                        type="submit"
+                        disabled={confirmingPayment}
+                        className="inline-flex h-10 items-center rounded-full bg-accent px-5 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60"
+                      >
+                        {confirmingPayment
+                          ? locale === "id"
+                            ? "Mengirim Bukti..."
+                            : "Submitting..."
+                          : locale === "id"
+                            ? "Kirim Bukti Transfer"
+                            : "Submit Payment Proof"}
+                      </button>
+                    </form>
                   ) : null}
 
                   <a

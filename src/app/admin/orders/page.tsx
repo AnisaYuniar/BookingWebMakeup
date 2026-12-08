@@ -1,0 +1,108 @@
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import {
+  AdminOrdersClient,
+  type AdminOrderRow,
+} from "@/components/admin/AdminOrdersClient";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminOrdersPage() {
+  const supabase = getSupabaseAdmin();
+  let orders: AdminOrderRow[] = [];
+
+  if (supabase) {
+    const [{ data: orderRows }, { data: pkgRows }] = await Promise.all([
+      supabase
+        .from("Order")
+        .select("*")
+        .order("createdAt", { ascending: false })
+        .limit(100),
+      supabase.from("ServicePackage").select("id, nameId"),
+    ]);
+
+    const pkgMap = new Map((pkgRows ?? []).map((p) => [p.id, p.nameId]));
+    const orderIds = (orderRows ?? []).map((o) => o.id);
+
+    if (orderIds.length > 0) {
+      const [{ data: itemRows }, { data: proofRows }, { data: refRows }] =
+        await Promise.all([
+          supabase.from("OrderItem").select("*").in("orderId", orderIds),
+          supabase
+            .from("PaymentProof")
+            .select("*")
+            .in("orderId", orderIds)
+            .order("uploadedAt", { ascending: false }),
+          supabase
+            .from("ReferenceImage")
+            .select("*")
+            .in("orderId", orderIds)
+            .order("sortOrder", { ascending: true }),
+        ]);
+
+      const proofUrls = new Map<string, string>();
+      const refUrls = new Map<string, string>();
+
+      await Promise.all([
+        ...(proofRows ?? []).map(async (p) => {
+          if (p.storagePath && !p.storagePath.startsWith("manual-confirmation/")) {
+            const { data } = await supabase.storage
+              .from("payment-proofs")
+              .createSignedUrl(p.storagePath, 600);
+            if (data?.signedUrl) proofUrls.set(p.id, data.signedUrl);
+          }
+        }),
+        ...(refRows ?? []).map(async (r) => {
+          if (r.storagePath) {
+            const { data } = await supabase.storage
+              .from("booking-references")
+              .createSignedUrl(r.storagePath, 600);
+            if (data?.signedUrl) refUrls.set(r.id, data.signedUrl);
+          }
+        }),
+      ]);
+
+      orders = (orderRows ?? []).map((o) => ({
+        id: o.id,
+        trackingCode: o.trackingCode,
+        status: o.status,
+        customerName: o.customerName,
+        customerEmail: o.customerEmail,
+        customerPhone: o.customerPhone,
+        serviceLocation: o.serviceLocation,
+        serviceAddress: o.serviceAddress,
+        slotStart: o.slotStart,
+        slotEnd: o.slotEnd,
+        totalAmountIdr: o.totalAmountIdr,
+        skinNotes: o.skinNotes,
+        createdAt: o.createdAt,
+        items: (itemRows ?? [])
+          .filter((i) => i.orderId === o.id)
+          .map((i) => ({
+            id: i.id,
+            name: pkgMap.get(i.packageId) ?? i.packageId,
+            quantity: i.quantity,
+            unitPriceIdr: i.unitPriceIdr,
+          })),
+        proofs: (proofRows ?? [])
+          .filter((p) => p.orderId === o.id)
+          .map((p) => ({
+            id: p.id,
+            bankSenderName: p.bankSenderName,
+            referenceNumber: p.referenceNumber,
+            reviewStatus: p.reviewStatus,
+            adminNote: p.adminNote,
+            uploadedAt: p.uploadedAt,
+            signedUrl: proofUrls.get(p.id) ?? null,
+          })),
+        references: (refRows ?? [])
+          .filter((r) => r.orderId === o.id)
+          .map((r) => ({
+            id: r.id,
+            signedUrl: refUrls.get(r.id) ?? null,
+          })),
+      }));
+    }
+  }
+
+  return <AdminOrdersClient orders={orders} />;
+}
