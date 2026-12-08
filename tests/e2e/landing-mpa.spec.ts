@@ -194,9 +194,15 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     await expect(mosaicImages).toHaveCount(7);
     await expect(heroSection.locator("a, button")).toHaveCount(0);
 
-    const ethosLabel = page.getByText("OUR ETHOS");
-    await ethosLabel.scrollIntoViewIfNeeded();
-    await expect(ethosLabel).toBeVisible();
+    const ethosQuote = page.getByTestId("ethos-quote");
+    await ethosQuote.scrollIntoViewIfNeeded();
+    await expect(ethosQuote).toBeVisible();
+    await expect(ethosQuote.locator("img")).toHaveCount(4);
+    await expect(ethosQuote.locator('[data-ethos-chip="0"]')).toHaveAttribute(
+      "data-open",
+      "true",
+      { timeout: 3000 },
+    );
 
     const styleDirectory = page.getByRole("region", {
       name: /Kategori Riasan Atelier|Curated Studio Artistry/i,

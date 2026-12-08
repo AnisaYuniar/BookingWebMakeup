@@ -1,168 +1,158 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
 import { prefersReducedMotion } from "@/engine";
-import { site } from "@/data/site";
 import { useLocale } from "@/lib/i18n/context";
 
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger, SplitText);
-}
+type InlineQuoteImage = {
+  id: string;
+  src: string;
+  altId: string;
+  altEn: string;
+};
+
+const QUOTE_IMAGES: [
+  InlineQuoteImage,
+  InlineQuoteImage,
+  InlineQuoteImage,
+  InlineQuoteImage,
+] = [
+  {
+    id: "ethos-chip-atelier",
+    src: "/images/hero-atelier.jpg",
+    altId: "Potret riasan atelier Make Up by Nicha dengan tekstur kulit halus",
+    altEn: "Make Up by Nicha atelier portrait with luminous natural skin texture",
+  },
+  {
+    id: "ethos-chip-kit",
+    src: "/images/ritual-kit.jpg",
+    altId: "Palet perona pipi rose-beige dan peralatan steril studio",
+    altEn: "Rose-beige blush palettes and sanitized studio makeup kit",
+  },
+  {
+    id: "ethos-chip-graduation",
+    src: "/images/GRADUATION.JPG",
+    altId: "Riasan wisuda segar dan tahan lama oleh Make Up by Nicha",
+    altEn: "Fresh long-wear graduation makeup artistry by Make Up by Nicha",
+  },
+  {
+    id: "ethos-chip-engagement",
+    src: "/images/Engagement.JPG",
+    altId: "Riasan lamaran lembut berdimensi natural untuk kebaya champagne",
+    altEn: "Soft sculpted engagement makeup paired with champagne kebaya",
+  },
+];
+
+// Exact Noho-style continuous swap loop: 2-3 photos open while one snaps closed
+// and another pops open in place, smoothly gliding the words on its line outward/inward.
+const SWAP_SEQUENCE: ReadonlyArray<readonly [boolean, boolean, boolean, boolean]> = [
+  [false, true, true, false],
+  [true, true, true, false],
+  [true, true, false, true],
+  [false, true, true, true],
+  [true, false, true, true],
+];
+
+const ALL_OPEN: readonly [boolean, boolean, boolean, boolean] = [true, true, true, true];
 
 export function OurEthosBand() {
   const { locale, dict } = useLocale();
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const statementRef = useRef<HTMLHeadingElement | null>(null);
-  const statementText = dict.ethosSection.statement;
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [step, setStep] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    const card = cardRef.current;
-    const heading = statementRef.current;
-    if (!card || !heading || prefersReducedMotion()) return;
+    const isReduced = prefersReducedMotion();
+    if (isReduced) {
+      void Promise.resolve().then(() => setReduced(true));
+      return;
+    }
 
-    let splitInstance: SplitText | null = null;
-    const ctx = gsap.context(() => {
-      splitInstance = SplitText.create(heading, {
-        type: "words",
-        autoSplit: true,
-        onSplit(self) {
-          return gsap.fromTo(
-            self.words,
-            { opacity: 0.48, filter: "blur(6px)" },
-            {
-              opacity: 1,
-              filter: "blur(0px)",
-              stagger: 0.08,
-              ease: "none",
-              scrollTrigger: {
-                trigger: card,
-                start: "top 82%",
-                end: "center 48%",
-                scrub: 0.5,
-              },
-            },
-          );
-        },
+    const el = sectionRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { threshold: 0.15 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView || reduced) return;
+
+    const initialPop = window.setTimeout(() => {
+      setStep(1);
+    }, 550);
+
+    const interval = window.setInterval(() => {
+      setStep((prev) => {
+        // Loop continuously across phases 1 -> 2 -> 3 -> 4 -> 1
+        return prev >= SWAP_SEQUENCE.length - 1 ? 1 : prev + 1;
       });
-    }, card);
-
-    requestAnimationFrame(() => ScrollTrigger.refresh());
+    }, 1850);
 
     return () => {
-      splitInstance?.revert();
-      ctx.revert();
+      window.clearTimeout(initialPop);
+      window.clearInterval(interval);
     };
-  }, [statementText]);
+  }, [inView, reduced]);
 
-  const frames = [
-    {
-      src: site.about.imageSrc,
-      alt: locale === "id" ? site.about.imageAltId : site.about.imageAltEn,
-      className:
-        "left-5 top-8 w-32 aspect-[4/3] sm:left-8 sm:w-44 lg:left-8 lg:top-8 lg:w-64",
-      parallax: "-0.07",
-    },
-    {
-      src: site.ritualFrames[0].imageSrc,
-      alt:
-        locale === "id"
-          ? site.ritualFrames[0].altId
-          : site.ritualFrames[0].altEn,
-      className:
-        "left-6 top-[46%] w-28 aspect-[3/4] sm:left-10 sm:w-36 lg:left-10 lg:top-[44%] lg:w-52",
-      parallax: "0.08",
-    },
-    {
-      src: site.ritualFrames[1].imageSrc,
-      alt:
-        locale === "id"
-          ? site.ritualFrames[1].altId
-          : site.ritualFrames[1].altEn,
-      className:
-        "right-5 top-8 w-32 aspect-[3/4] sm:right-8 sm:w-40 lg:right-8 lg:top-8 lg:w-56",
-      parallax: "-0.08",
-    },
-    {
-      src: site.ritualFrames[2].imageSrc,
-      alt:
-        locale === "id"
-          ? site.ritualFrames[2].altId
-          : site.ritualFrames[2].altEn,
-      className:
-        "right-6 bottom-10 w-32 aspect-square sm:right-10 sm:w-44 lg:right-10 lg:bottom-12 lg:w-60",
-      parallax: "0.07",
-    },
-  ];
+  const activeMask = reduced ? ALL_OPEN : SWAP_SEQUENCE[step];
+  const lines = dict.ethosSection.quoteLines;
 
   return (
-    <section className="bg-ground px-4 pt-20 pb-28 sm:px-6 md:pt-28 md:pb-40">
-      <div className="relative mx-auto max-w-[1440px]">
-        <div
-          ref={cardRef}
-          className="relative flex min-h-[82dvh] flex-col justify-center overflow-hidden rounded-[22px] bg-ethos px-6 py-36 text-ethos-fg md:min-h-[88dvh] md:px-20 md:py-48 lg:py-56"
-        >
-          {/* Asymmetrical corner studio photographs matching Sonder composition */}
-          {frames.map((frame) => (
-            <div
-              key={frame.src}
-              aria-hidden="true"
-              className={`pointer-events-none absolute hidden overflow-hidden rounded-2xl border border-white/10 shadow-xl md:block ${frame.className}`}
-            >
-              <div
-                data-parallax={frame.parallax}
-                className="relative -top-[9%] h-[118%] w-full"
+    <section
+      ref={sectionRef}
+      data-testid="ethos-quote"
+      aria-label={dict.ethosSection.eyebrow}
+      className="bg-ground px-5 py-28 text-ink md:px-10 md:py-44 lg:py-52"
+    >
+      <div className="mx-auto max-w-[1320px] text-center">
+        <h2 className="mx-auto font-sans text-[clamp(1.65rem,0.95rem+2.9vw,3.7rem)] font-medium leading-[1.15] tracking-[-0.03em] text-ink">
+          {lines.map(([before, after], idx) => {
+            const img = QUOTE_IMAGES[idx];
+            const isOpen = activeMask[idx];
+            const alt = locale === "id" ? img.altId : img.altEn;
+
+            return (
+              <span
+                key={img.id}
+                className="block md:whitespace-nowrap"
               >
-                <Image
-                  src={frame.src}
-                  alt={frame.alt}
-                  fill
-                  sizes="260px"
-                  className="object-cover"
-                />
-              </div>
-            </div>
-          ))}
-
-          <div className="relative z-10 mx-auto flex max-w-2xl flex-col items-center px-2 text-center md:px-8">
-            <div className="flex items-center gap-3 text-ethos-fg/80">
-              <span aria-hidden="true" className="h-px w-8 bg-current/45" />
-              <p className="font-mono text-[11px] uppercase tracking-[0.22em]">
-                {dict.ethosSection.eyebrow}
-              </p>
-              <span aria-hidden="true" className="h-px w-8 bg-current/45" />
-            </div>
-
-            <h2
-              key={statementText}
-              ref={statementRef}
-              className="mt-7 max-w-[23ch] font-serif text-[clamp(1.75rem,1.2rem+2.2vw,2.9rem)] font-normal leading-[1.2] tracking-[-0.015em] text-ethos-fg"
-            >
-              {statementText}
-            </h2>
-          </div>
-
-          {/* Mobile studio image row so touch viewports see atelier imagery cleanly */}
-          <div className="mt-14 grid grid-cols-2 gap-3 md:hidden">
-            {frames.slice(0, 2).map((frame) => (
-              <div
-                key={frame.src}
-                className="relative aspect-[4/3] overflow-hidden rounded-xl border border-white/10"
-              >
-                <Image
-                  src={frame.src}
-                  alt={frame.alt}
-                  fill
-                  sizes="45vw"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
+                <span>{before}</span>
+                <span
+                  data-ethos-chip={idx}
+                  data-open={isOpen ? "true" : "false"}
+                  className={`inline-flex h-[0.88em] align-[-0.11em] items-center justify-center overflow-hidden rounded-[3px] bg-surface transition-[width,margin] duration-[420ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+                    isOpen ? "mx-[0.18em] w-[1.06em]" : "mx-[0.12em] w-0"
+                  }`}
+                >
+                  <span
+                    className={`relative block h-[0.88em] w-[1.06em] shrink-0 transition-transform duration-[420ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+                      isOpen ? "scale-100" : "scale-[0.65]"
+                    }`}
+                  >
+                    <Image
+                      src={img.src}
+                      alt={alt}
+                      fill
+                      sizes="96px"
+                      className="object-cover object-top"
+                    />
+                  </span>
+                </span>
+                <span>{after}</span>
+              </span>
+            );
+          })}
+        </h2>
       </div>
     </section>
   );

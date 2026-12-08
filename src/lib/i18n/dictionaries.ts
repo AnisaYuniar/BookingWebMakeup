@@ -57,6 +57,12 @@ export type Dictionary = {
   ethosSection: {
     eyebrow: string;
     statement: string;
+    quoteLines: [
+      [string, string],
+      [string, string],
+      [string, string],
+      [string, string],
+    ];
     ctaLabel: string;
   };
   styleDirectory: {
@@ -203,7 +209,13 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ethosSection: {
       eyebrow: "OUR ETHOS",
       statement:
-        "Kami membangun Make Up by Nicha untuk menghadirkan ketenangan persiapan, transparansi jadwal, dan riasan yang menghormati karakter wajah Anda.",
+        "Setiap riasan dirancang dari kulit asli yang bernapas segar, hadir di ketenangan jadwal pasti, untuk karakter wajah Anda.",
+      quoteLines: [
+        ["Setiap riasan", "dirancang dari"],
+        ["kulit asli yang bernapas", "segar,"],
+        ["hadir", "di ketenangan jadwal pasti,"],
+        ["untuk karakter", "wajah Anda."],
+      ],
       ctaLabel: "Reservasi Jadwal",
     },
     styleDirectory: {
@@ -349,7 +361,13 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ethosSection: {
       eyebrow: "OUR ETHOS",
       statement:
-        "We built Make Up by Nicha to bring unhurried timing, transparent preparation, and artistry tailored to natural facial structure.",
+        "Our artistry is crafted for real breathable skin finish, calm punctual studio hours, and your natural features.",
+      quoteLines: [
+        ["Our artistry", "is crafted for"],
+        ["real breathable skin", "finish,"],
+        ["calm", "punctual studio hours, and"],
+        ["your natural", "features."],
+      ],
       ctaLabel: "Book a Session",
     },
     styleDirectory: {

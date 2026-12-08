@@ -24,7 +24,7 @@ export function SplitHero() {
       : "Bespoke makeup artistry from Jakarta";
 
   return (
-    <section className="relative grid min-h-[calc(100dvh-68px)] border-b border-hairline lg:grid-cols-2">
+    <section className="relative grid min-h-[calc(100dvh-68px)] lg:grid-cols-2">
       {/* Left 50%: Pure minimalist Noho editorial headline + bottom-left studio origin line */}
       <div className="relative flex flex-col justify-between px-6 pt-12 pb-8 md:px-10 md:pt-14 md:pb-10 lg:px-14">
         <SilkPigmentCanvas className="pointer-events-none absolute inset-0 z-0 opacity-85" />
@@ -45,7 +45,7 @@ export function SplitHero() {
       </div>
 
       {/* Right 50%: Clean staggered 3-row 7-tile visual mosaic without overlays or buttons */}
-      <div className="flex items-center border-t border-hairline bg-surface px-5 py-8 md:px-10 md:py-12 lg:border-l lg:border-t-0 lg:px-10">
+      <div className="flex items-center bg-surface px-5 py-8 md:px-10 md:py-12 lg:px-10">
         <div
           data-reveal="fade"
           data-intro=""
