@@ -4,11 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 import { LocaleProvider } from "@/lib/i18n/context";
 import { CartProvider } from "@/lib/cart/cart-store";
-import { CornerNav } from "@/components/layout/CornerNav";
-import { CornerUtilityPill } from "@/components/layout/CornerUtilityPill";
-import { CartDrawerHost } from "@/components/cart/CartDrawerHost";
-import { FooterFinale } from "@/components/layout/FooterFinale";
-import { Motion } from "@/components/Motion";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 import { site } from "@/data/site";
 
 export const metadata: Metadata = {
@@ -84,46 +80,10 @@ export default function RootLayout({
           Lewati ke konten
         </a>
 
-        <div id="curtain" aria-hidden="true">
-          <div className="curtain__panel" />
-        </div>
-
-        <div id="cursor" aria-hidden="true">
-          <span data-cursor-label />
-        </div>
-
-        <div id="loader" role="status" aria-label="Memuat atelier">
-          <div className="flex items-end justify-between overflow-hidden">
-            <span
-              className="font-serif text-2xl italic tracking-[-0.01em]"
-              data-loader-out
-            >
-              {site.name}
-            </span>
-            <span
-              className="font-mono text-sm tabular-nums tracking-[0.06em]"
-              data-loader-out
-              data-loader-count
-            >
-              000
-            </span>
-          </div>
-          <div
-            className="mt-4 h-px w-full origin-left scale-x-0 bg-current"
-            data-loader-bar
-          />
-        </div>
-
         <ThemeProvider>
           <LocaleProvider>
             <CartProvider>
-              <CornerNav />
-              <CornerUtilityPill />
-              <CartDrawerHost />
-              <main id="main" tabIndex={-1} className="pt-[68px]">
-                {children}
-              </main>
-              <FooterFinale />
+              <SiteChrome>{children}</SiteChrome>
             </CartProvider>
           </LocaleProvider>
         </ThemeProvider>
@@ -134,7 +94,6 @@ export default function RootLayout({
             __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
           }}
         />
-        <Motion />
       </body>
     </html>
   );

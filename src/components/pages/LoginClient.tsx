@@ -2,19 +2,23 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { ArrowRight, SignOut, Ticket, UserCheck } from "@phosphor-icons/react";
 import { useLocale } from "@/lib/i18n/context";
 import { formatIdr } from "@/lib/format";
 import { loadBookingTickets, type BookingTicket } from "@/lib/booking/tickets";
+import { getPostLoginPath, resolveUserRole, type AppRole } from "@/lib/auth/roles";
 import { SplitHeadline } from "@/components/motion/SplitHeadline";
 
 type AuthMode = "signin" | "register";
 
 export function LoginClient() {
+  const router = useRouter();
   const { locale, dict } = useLocale();
   const [mode, setMode] = useState<AuthMode>("signin");
   const [user, setUser] = useState<User | null>(null);
+  const [role, setRole] = useState<AppRole>("CLIENT");
   const [tickets, setTickets] = useState<BookingTicket[]>([]);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -41,14 +45,28 @@ export function LoginClient() {
     let unsubscribe: (() => void) | undefined;
     void import("@/utils/supabase/client").then(({ createClient }) => {
       const supabase = createClient();
-      supabase.auth.getSession().then(({ data }) => {
-        setUser(data.session?.user ?? null);
+      const syncRole = async (authUser: User | null) => {
+        setUser(authUser);
+        if (!authUser) {
+          setRole("CLIENT");
+          return;
+        }
+        const { data: row } = await supabase
+          .from("User")
+          .select("role")
+          .eq("id", authUser.id)
+          .maybeSingle();
+        setRole(resolveUserRole(authUser.app_metadata?.role, row?.role));
+      };
+
+      supabase.auth.getUser().then(({ data }) => {
+        void syncRole(data.user ?? null);
       });
 
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((_event, session) => {
-        setUser(session?.user ?? null);
+        void syncRole(session?.user ?? null);
       });
       unsubscribe = () => subscription.unsubscribe();
     });
@@ -95,6 +113,10 @@ export function LoginClient() {
 
         if (data.session?.user) {
           setUser(data.session.user);
+          const nextParam =
+            typeof window !== "undefined"
+              ? new URLSearchParams(window.location.search).get("next")
+              : null;
           setFeedback({
             type: "success",
             text:
@@ -102,6 +124,8 @@ export function LoginClient() {
                 ? "Akun berhasil dibuat dan langsung terhubung."
                 : "Account created and signed in.",
           });
+          router.push(getPostLoginPath("CLIENT", nextParam));
+          router.refresh();
         } else {
           setFeedback({
             type: "success",
@@ -122,14 +146,31 @@ export function LoginClient() {
           return;
         }
 
-        setUser(data.user ?? null);
+        const signedInUser = data.user ?? null;
+        setUser(signedInUser);
+        let resolvedRole: AppRole = "CLIENT";
+        if (signedInUser) {
+          const { data: row } = await supabase
+            .from("User")
+            .select("role")
+            .eq("id", signedInUser.id)
+            .maybeSingle();
+          resolvedRole = resolveUserRole(signedInUser.app_metadata?.role, row?.role);
+          setRole(resolvedRole);
+        }
+        const nextParam =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("next")
+            : null;
         setFeedback({
           type: "success",
           text:
             locale === "id"
-              ? "Berhasil masuk ke akun klien Make Up by Nicha."
-              : "Signed in to your Make Up by Nicha account.",
+              ? "Berhasil masuk. Mengarahkan ke panel Anda..."
+              : "Signed in. Redirecting to your panel...",
         });
+        router.push(getPostLoginPath(resolvedRole, nextParam));
+        router.refresh();
       }
     } catch {
       setFeedback({
@@ -208,14 +249,39 @@ export function LoginClient() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-hairline px-4 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                >
-                  <SignOut size={15} aria-hidden="true" />
-                  <span>{dict.loginPage.signOut}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={role === "ADMIN" ? "/admin" : "/dashboard"}
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover"
+                  >
+                    <span>
+                      {role === "ADMIN"
+                        ? locale === "id"
+                          ? "Buka Panel Admin"
+                          : "Open Admin Panel"
+                        : locale === "id"
+                          ? "Buka Panel User"
+                          : "Open User Panel"}
+                    </span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                  {role === "ADMIN" ? (
+                    <Link
+                      href="/dashboard"
+                      className="inline-flex h-10 items-center rounded-full border border-hairline px-4 text-xs font-medium text-ink transition-colors hover:border-ink"
+                    >
+                      {locale === "id" ? "Panel User" : "User Panel"}
+                    </Link>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-hairline px-4 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                  >
+                    <SignOut size={15} aria-hidden="true" />
+                    <span>{dict.loginPage.signOut}</span>
+                  </button>
+                </div>
               </div>
 
               <div>

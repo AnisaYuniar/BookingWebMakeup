@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { servicePackages } from "@/data/packages";
 import { type BookingStatus, type BookingTicket } from "@/lib/booking/tickets";
+import { getAuthContext } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 const patchSchema = z.object({
@@ -11,9 +12,39 @@ const patchSchema = z.object({
   note: z.string().trim().max(300).optional(),
 });
 
+function maskPhone(phone: string): string {
+  if (phone.length <= 6) return "******";
+  return `${phone.slice(0, 4)}****${phone.slice(-3)}`;
+}
+
+function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!local || !domain) return "***";
+  return `${local.slice(0, 2)}***@${domain}`;
+}
+
+function formatWibDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+}
+
+function formatWibTime(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(iso));
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code")?.trim().toUpperCase();
+  const token = searchParams.get("token")?.trim();
 
   if (!code) {
     return NextResponse.json({ error: "Ticket code is required" }, { status: 400 });
@@ -28,7 +59,7 @@ export async function GET(request: Request) {
     const { data: order, error } = await supabase
       .from("Order")
       .select(
-        "id, trackingCode, customerName, customerEmail, customerPhone, serviceLocation, serviceAddress, slotStart, slotEnd, totalAmountIdr, skinNotes, status, createdAt",
+        "id, trackingCode, userId, accessTokenHash, customerName, customerEmail, customerPhone, serviceLocation, serviceAddress, slotStart, slotEnd, totalAmountIdr, skinNotes, status, createdAt",
       )
       .eq("trackingCode", code)
       .maybeSingle();
@@ -37,7 +68,16 @@ export async function GET(request: Request) {
       return NextResponse.json({ ticket: null, fallback: "local" }, { status: 200 });
     }
 
-    const [{ data: items }, { data: history }] = await Promise.all([
+    const ctx = await getAuthContext();
+    const tokenHash = token
+      ? crypto.createHash("sha256").update(token).digest("hex")
+      : null;
+    const canViewPrivate =
+      ctx?.role === "ADMIN" ||
+      (ctx && order.userId === ctx.user.id) ||
+      (tokenHash !== null && tokenHash === order.accessTokenHash);
+
+    const [{ data: items }, { data: history }, { data: dbPkgs }] = await Promise.all([
       supabase
         .from("OrderItem")
         .select("packageId, quantity, unitPriceIdr, unitDurationMinutes")
@@ -47,33 +87,39 @@ export async function GET(request: Request) {
         .select("toStatus, note, createdAt")
         .eq("orderId", order.id)
         .order("createdAt", { ascending: true }),
+      supabase.from("ServicePackage").select("id, nameId"),
     ]);
 
-    const packageMap = new Map(servicePackages.map((pkg) => [pkg.id, pkg]));
+    const packageMap = new Map(
+      (dbPkgs && dbPkgs.length > 0
+        ? dbPkgs
+        : servicePackages.map((pkg) => ({ id: pkg.id, nameId: pkg.nameId }))
+      ).map((pkg) => [pkg.id, pkg.nameId]),
+    );
     const slotStartDate = new Date(order.slotStart);
     const slotEndDate = new Date(order.slotEnd);
 
     const ticket: BookingTicket = {
       code: order.trackingCode,
       customerName: order.customerName,
-      customerEmail: order.customerEmail,
-      customerPhone: order.customerPhone,
+      customerEmail: canViewPrivate ? order.customerEmail : maskEmail(order.customerEmail),
+      customerPhone: canViewPrivate ? order.customerPhone : maskPhone(order.customerPhone),
       serviceLocation: order.serviceLocation,
-      serviceAddress: order.serviceAddress ?? undefined,
-      eventDate: slotStartDate.toISOString().slice(0, 10),
-      startTime: slotStartDate.toTimeString().slice(0, 5),
+      serviceAddress: canViewPrivate ? (order.serviceAddress ?? undefined) : undefined,
+      eventDate: formatWibDate(order.slotStart),
+      startTime: formatWibTime(order.slotStart),
       totalDurationMinutes: Math.max(
         30,
         Math.round((slotEndDate.getTime() - slotStartDate.getTime()) / 60_000),
       ),
       totalAmountIdr: order.totalAmountIdr,
       paymentMethodCode: "BCA_VA",
-      skinNotes: order.skinNotes ?? undefined,
+      skinNotes: canViewPrivate ? (order.skinNotes ?? undefined) : undefined,
       status: order.status as BookingStatus,
       persistence: "database",
       items: (items ?? []).map((item) => ({
         packageId: item.packageId,
-        name: packageMap.get(item.packageId)?.nameId ?? item.packageId,
+        name: packageMap.get(item.packageId) ?? item.packageId,
         quantity: item.quantity,
         unitPriceIdr: item.unitPriceIdr,
         unitDurationMinutes: item.unitDurationMinutes,

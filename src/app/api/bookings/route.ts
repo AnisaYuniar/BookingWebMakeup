@@ -8,7 +8,20 @@ import {
   type BookingTicket,
   type TicketLineItem,
 } from "@/lib/booking/tickets";
+import {
+  expireStaleHolds,
+  getAvailableSlotsForDate,
+  HOME_SERVICE_TRAVEL_BUFFER,
+} from "@/lib/booking/slot-engine";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+
+const ALLOWED_IMAGE_MIME = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_REFERENCE_FILES = 3;
 
 const createBookingSchema = z.object({
   customerName: z.string().trim().min(2),
@@ -33,14 +46,46 @@ const createBookingSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  let body: unknown;
+  let rawPayload: unknown;
+  const referenceFiles: File[] = [];
+  const contentType = request.headers.get("content-type") ?? "";
+
   try {
-    body = await request.json();
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      const payloadRaw = formData.get("payload");
+      if (typeof payloadRaw !== "string") {
+        return NextResponse.json({ error: "Missing booking payload" }, { status: 400 });
+      }
+      rawPayload = JSON.parse(payloadRaw);
+      for (const entry of formData.getAll("refFiles")) {
+        if (entry instanceof File && entry.size > 0) {
+          referenceFiles.push(entry);
+        }
+      }
+    } else {
+      rawPayload = await request.json();
+    }
   } catch {
-    return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
   }
 
-  const parsed = createBookingSchema.safeParse(body);
+  if (referenceFiles.length > MAX_REFERENCE_FILES) {
+    return NextResponse.json(
+      { error: "Maksimal 3 foto referensi diperbolehkan." },
+      { status: 400 },
+    );
+  }
+  for (const file of referenceFiles) {
+    if (!ALLOWED_IMAGE_MIME.has(file.type) || file.size > MAX_IMAGE_BYTES) {
+      return NextResponse.json(
+        { error: "Foto referensi harus JPG/PNG/WEBP dan maksimal 5 MB." },
+        { status: 400 },
+      );
+    }
+  }
+
+  const parsed = createBookingSchema.safeParse(rawPayload);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Incomplete booking details", details: parsed.error.flatten() },
@@ -49,8 +94,36 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
-  const packageMap = new Map(servicePackages.map((pkg) => [pkg.id, pkg]));
-  const summary = summarizeCart(data.items, servicePackages);
+  if (data.serviceLocation === "HOME_SERVICE" && !data.serviceAddress?.trim()) {
+    return NextResponse.json(
+      { error: "Alamat lengkap wajib diisi untuk Home Service." },
+      { status: 400 },
+    );
+  }
+
+  const supabase = getSupabaseAdmin();
+  let catalog = servicePackages.map((pkg) => ({
+    id: pkg.id,
+    slug: pkg.slug,
+    nameId: pkg.nameId,
+    nameEn: pkg.nameEn,
+    priceIdr: pkg.priceIdr,
+    durationMinutes: pkg.durationMinutes,
+    bufferMinutes: pkg.bufferMinutes,
+  }));
+
+  if (supabase) {
+    const { data: dbPackages } = await supabase
+      .from("ServicePackage")
+      .select("id, slug, nameId, nameEn, priceIdr, durationMinutes, bufferMinutes")
+      .eq("isActive", true);
+    if (dbPackages && dbPackages.length > 0) {
+      catalog = dbPackages;
+    }
+  }
+
+  const packageMap = new Map(catalog.map((pkg) => [pkg.id, pkg]));
+  const summary = summarizeCart(data.items, catalog);
 
   if (summary.itemCount === 0 || summary.totalPriceIdr <= 0) {
     return NextResponse.json({ error: "No valid packages selected" }, { status: 400 });
@@ -70,13 +143,19 @@ export async function POST(request: Request) {
     })
     .filter((item): item is TicketLineItem => Boolean(item));
 
-  const travelBuffer = data.serviceLocation === "HOME_SERVICE" ? 30 : 0;
+  const travelBuffer =
+    data.serviceLocation === "HOME_SERVICE" ? HOME_SERVICE_TRAVEL_BUFFER : 0;
   const totalBlocked = summary.totalBlockedMinutes + travelBuffer;
   const slotStart = new Date(`${data.eventDate}T${data.startTime}:00+07:00`);
   const slotEnd = new Date(slotStart.getTime() + totalBlocked * 60_000);
   const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
   const code = generateTicketCode();
   const createdAt = new Date().toISOString();
+  const accessToken = crypto.randomBytes(24).toString("hex");
+  const accessTokenHash = crypto
+    .createHash("sha256")
+    .update(accessToken)
+    .digest("hex");
 
   const initialNote =
     data.locale === "id"
@@ -109,23 +188,42 @@ export async function POST(request: Request) {
     createdAt,
   };
 
-  const supabase = getSupabaseAdmin();
   if (!supabase) {
-    return NextResponse.json({ ticket }, { status: 201 });
+    return NextResponse.json({ ticket, accessToken }, { status: 201 });
   }
 
   try {
-    const orderId = crypto.randomUUID();
-    const accessTokenHash = crypto
-      .createHash("sha256")
-      .update(`${code}:${data.customerEmail}:${createdAt}`)
-      .digest("hex");
+    await expireStaleHolds();
 
+    const availability = await getAvailableSlotsForDate(
+      data.eventDate,
+      totalBlocked,
+    );
+    if (!availability.isOpen || !availability.slots.includes(data.startTime)) {
+      return NextResponse.json(
+        {
+          error:
+            data.locale === "id"
+              ? "Slot waktu tersebut sudah tidak tersedia atau di luar jam operasional."
+              : "That time slot is unavailable or outside studio hours.",
+        },
+        { status: 409 },
+      );
+    }
+
+    const { data: pmRow } = await supabase
+      .from("PaymentMethod")
+      .select("id")
+      .eq("code", data.paymentMethodCode)
+      .maybeSingle();
+
+    const orderId = crypto.randomUUID();
     const { error: orderErr } = await supabase.from("Order").insert({
       id: orderId,
       trackingCode: code,
       accessTokenHash,
       userId: data.userId ?? null,
+      paymentMethodId: pmRow?.id ?? null,
       locale: data.locale,
       customerName: data.customerName,
       customerEmail: data.customerEmail,
@@ -141,54 +239,90 @@ export async function POST(request: Request) {
       expiresAt: expiresAt.toISOString(),
     });
 
-    if (!orderErr) {
-      await supabase.from("OrderItem").insert(
-        lineItems.map((item) => ({
-          id: crypto.randomUUID(),
-          orderId,
-          packageId: item.packageId,
-          quantity: item.quantity,
-          unitPriceIdr: item.unitPriceIdr,
-          unitDurationMinutes: item.unitDurationMinutes,
-        })),
+    if (orderErr) {
+      return NextResponse.json(
+        { error: "Gagal menyimpan reservasi ke database." },
+        { status: 500 },
       );
-
-      const { error: holdErr } = await supabase.from("SlotHold").insert({
-        id: crypto.randomUUID(),
-        orderId,
-        startAt: slotStart.toISOString(),
-        endAt: slotEnd.toISOString(),
-        lockState: "HELD",
-        expiresAt: expiresAt.toISOString(),
-      });
-
-      if (holdErr && holdErr.code === "23P01") {
-        await supabase.from("Order").delete().eq("id", orderId);
-        return NextResponse.json(
-          {
-            error:
-              data.locale === "id"
-                ? "Jam tersebut sudah terisi oleh jadwal lain. Pilih jam berbeda."
-                : "That time slot overlaps an active reservation. Choose another hour.",
-          },
-          { status: 409 },
-        );
-      }
-
-      await supabase.from("OrderStatusHistory").insert({
-        id: crypto.randomUUID(),
-        orderId,
-        changedById: data.userId ?? null,
-        fromStatus: null,
-        toStatus: "PENDING_PAYMENT",
-        note: initialNote,
-      });
-
-      ticket.persistence = "database";
     }
+
+    await supabase.from("OrderItem").insert(
+      lineItems.map((item) => ({
+        id: crypto.randomUUID(),
+        orderId,
+        packageId: item.packageId,
+        quantity: item.quantity,
+        unitPriceIdr: item.unitPriceIdr,
+        unitDurationMinutes: item.unitDurationMinutes,
+      })),
+    );
+
+    const { error: holdErr } = await supabase.from("SlotHold").insert({
+      id: crypto.randomUUID(),
+      orderId,
+      startAt: slotStart.toISOString(),
+      endAt: slotEnd.toISOString(),
+      lockState: "HELD",
+      expiresAt: expiresAt.toISOString(),
+    });
+
+    if (holdErr && holdErr.code === "23P01") {
+      await supabase.from("Order").delete().eq("id", orderId);
+      return NextResponse.json(
+        {
+          error:
+            data.locale === "id"
+              ? "Jam tersebut sudah terisi oleh jadwal lain. Pilih jam berbeda."
+              : "That time slot overlaps an active reservation. Choose another hour.",
+        },
+        { status: 409 },
+      );
+    }
+
+    if (referenceFiles.length > 0) {
+      for (let idx = 0; idx < referenceFiles.length; idx += 1) {
+        const file = referenceFiles[idx];
+        const ext =
+          file.type === "image/png"
+            ? "png"
+            : file.type === "image/webp"
+              ? "webp"
+              : "jpg";
+        const storagePath = `${orderId}/${crypto.randomUUID()}.${ext}`;
+        const buffer = Buffer.from(await file.arrayBuffer());
+        const { error: upErr } = await supabase.storage
+          .from("booking-references")
+          .upload(storagePath, buffer, {
+            contentType: file.type,
+            upsert: false,
+          });
+        if (!upErr) {
+          await supabase.from("ReferenceImage").insert({
+            id: crypto.randomUUID(),
+            orderId,
+            storagePath,
+            sortOrder: idx + 1,
+          });
+        }
+      }
+    }
+
+    await supabase.from("OrderStatusHistory").insert({
+      id: crypto.randomUUID(),
+      orderId,
+      changedById: data.userId ?? null,
+      fromStatus: null,
+      toStatus: "PENDING_PAYMENT",
+      note: initialNote,
+    });
+
+    ticket.persistence = "database";
   } catch {
-    // Graceful local-fallback persistence when SQL tables are not yet initialized
+    return NextResponse.json(
+      { error: "Terjadi kesalahan saat memproses reservasi." },
+      { status: 500 },
+    );
   }
 
-  return NextResponse.json({ ticket }, { status: 201 });
+  return NextResponse.json({ ticket, accessToken }, { status: 201 });
 }
