@@ -13,6 +13,8 @@ import {
 import { formatIdr } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/context";
 import type { UserProfile } from "@/lib/auth/session";
+import type { PaymentScheme } from "@/lib/booking/payment-scheme";
+import { QrisPaymentCard } from "@/components/booking/QrisPaymentCard";
 import { submitPaymentProofAction } from "@/app/actions/user";
 
 export type UserOrderView = {
@@ -24,6 +26,9 @@ export type UserOrderView = {
   slotStart: string;
   slotEnd: string;
   totalAmountIdr: number;
+  paymentScheme: PaymentScheme;
+  payableNowIdr: number;
+  remainingIdr: number;
   skinNotes: string | null;
   expiresAt: string;
   createdAt: string;
@@ -426,14 +431,24 @@ export function UserDashboardClient({
                       </div>
 
                       <div className="text-right">
-                        <span
-                          className={`inline-flex rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-[0.06em] ${badge.cls}`}
-                        >
-                          {badge[locale]}
-                        </span>
+                        <div className="flex flex-wrap justify-end gap-1.5">
+                          <span className="inline-flex rounded-full border border-hairline bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] text-ink">
+                            {order.paymentScheme === "DP_50" ? "DP 50%" : "FULL 100%"}
+                          </span>
+                          <span
+                            className={`inline-flex rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-[0.06em] ${badge.cls}`}
+                          >
+                            {badge[locale]}
+                          </span>
+                        </div>
                         <p className="mt-2 font-mono text-sm font-semibold tabular-nums text-ink">
-                          {formatIdr(order.totalAmountIdr)}
+                          {formatIdr(order.payableNowIdr)}
                         </p>
+                        {order.remainingIdr > 0 ? (
+                          <p className="font-mono text-[11px] tabular-nums text-muted">
+                            {locale === "id" ? "Sisa:" : "Bal:"} {formatIdr(order.remainingIdr)}
+                          </p>
+                        ) : null}
                       </div>
                     </div>
 
@@ -499,15 +514,23 @@ export function UserDashboardClient({
                     ) : null}
 
                     {canUpload ? (
-                      <ProofUploadForm
-                        order={order}
-                        locale={locale}
-                        defaultSender={profile.name}
-                        onSuccess={(msg) => {
-                          setBanner(msg);
-                          router.refresh();
-                        }}
-                      />
+                      <>
+                        <QrisPaymentCard
+                          totalAmountIdr={order.totalAmountIdr}
+                          paymentScheme={order.paymentScheme}
+                          payableNowIdr={order.payableNowIdr}
+                          locale={locale}
+                        />
+                        <ProofUploadForm
+                          order={order}
+                          locale={locale}
+                          defaultSender={profile.name}
+                          onSuccess={(msg) => {
+                            setBanner(msg);
+                            router.refresh();
+                          }}
+                        />
+                      </>
                     ) : null}
                   </article>
                 );

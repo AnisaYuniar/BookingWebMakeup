@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { parsePaymentMeta } from "@/lib/booking/payment-scheme";
 import {
   UserDashboardClient,
   type UserOrderView,
@@ -83,50 +84,56 @@ export default async function DashboardPage() {
         }),
       );
 
-      orders = (orderRows ?? []).map((order) => ({
-        id: order.id,
-        trackingCode: order.trackingCode,
-        status: order.status,
-        serviceLocation: order.serviceLocation,
-        serviceAddress: order.serviceAddress,
-        slotStart: order.slotStart,
-        slotEnd: order.slotEnd,
-        totalAmountIdr: order.totalAmountIdr,
-        skinNotes: order.skinNotes,
-        expiresAt: order.expiresAt,
-        createdAt: order.createdAt,
-        items: (itemRows ?? [])
-          .filter((i) => i.orderId === order.id)
-          .map((i) => ({
-            id: i.id,
-            packageId: i.packageId,
-            nameId: pkgMap.get(i.packageId)?.nameId ?? i.packageId,
-            nameEn: pkgMap.get(i.packageId)?.nameEn ?? i.packageId,
-            quantity: i.quantity,
-            unitPriceIdr: i.unitPriceIdr,
-            unitDurationMinutes: i.unitDurationMinutes,
-          })),
-        proofs: (proofRows ?? [])
-          .filter((p) => p.orderId === order.id)
-          .map((p) => ({
-            id: p.id,
-            bankSenderName: p.bankSenderName,
-            referenceNumber: p.referenceNumber,
-            reviewStatus: p.reviewStatus,
-            adminNote: p.adminNote,
-            uploadedAt: p.uploadedAt,
-            reviewedAt: p.reviewedAt,
-            signedUrl: proofUrls.get(p.id) ?? null,
-          })),
-        history: (historyRows ?? [])
-          .filter((h) => h.orderId === order.id)
-          .map((h) => ({
-            id: h.id,
-            toStatus: h.toStatus,
-            note: h.note,
-            createdAt: h.createdAt,
-          })),
-      }));
+      orders = (orderRows ?? []).map((order) => {
+        const paymentMeta = parsePaymentMeta(order.skinNotes, order.totalAmountIdr);
+        return {
+          id: order.id,
+          trackingCode: order.trackingCode,
+          status: order.status,
+          serviceLocation: order.serviceLocation,
+          serviceAddress: order.serviceAddress,
+          slotStart: order.slotStart,
+          slotEnd: order.slotEnd,
+          totalAmountIdr: order.totalAmountIdr,
+          paymentScheme: paymentMeta.paymentScheme,
+          payableNowIdr: paymentMeta.payableNowIdr,
+          remainingIdr: paymentMeta.remainingIdr,
+          skinNotes: paymentMeta.cleanSkinNotes,
+          expiresAt: order.expiresAt,
+          createdAt: order.createdAt,
+          items: (itemRows ?? [])
+            .filter((i) => i.orderId === order.id)
+            .map((i) => ({
+              id: i.id,
+              packageId: i.packageId,
+              nameId: pkgMap.get(i.packageId)?.nameId ?? i.packageId,
+              nameEn: pkgMap.get(i.packageId)?.nameEn ?? i.packageId,
+              quantity: i.quantity,
+              unitPriceIdr: i.unitPriceIdr,
+              unitDurationMinutes: i.unitDurationMinutes,
+            })),
+          proofs: (proofRows ?? [])
+            .filter((p) => p.orderId === order.id)
+            .map((p) => ({
+              id: p.id,
+              bankSenderName: p.bankSenderName,
+              referenceNumber: p.referenceNumber,
+              reviewStatus: p.reviewStatus,
+              adminNote: p.adminNote,
+              uploadedAt: p.uploadedAt,
+              reviewedAt: p.reviewedAt,
+              signedUrl: proofUrls.get(p.id) ?? null,
+            })),
+          history: (historyRows ?? [])
+            .filter((h) => h.orderId === order.id)
+            .map((h) => ({
+              id: h.id,
+              toStatus: h.toStatus,
+              note: h.note,
+              createdAt: h.createdAt,
+            })),
+        };
+      });
     }
   }
 

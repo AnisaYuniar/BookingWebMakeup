@@ -86,17 +86,23 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
     await page.fill("#book-phone", "081234509876");
     await page.fill("#book-email", "guest.e2e@makeupbynicha.com");
 
-    const randomMonth = String(5 + Math.floor(Math.random() * 7)).padStart(2, "0");
-    const randomDay = String(10 + Math.floor(Math.random() * 18));
-    await page.fill("#book-date", `2027-${randomMonth}-${randomDay}`);
+    const offsetDays = 14 + Math.floor(Math.random() * 12);
+    const validTarget = new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    await page.fill("#book-date", validTarget);
     await expect(page.locator("#book-time option").first()).not.toHaveText(
-      /Slot Penuh|Studio Tutup/,
+      /Full Booked|Studio Tutup|Di Luar Rentang/,
     );
+    await page.getByRole("button", { name: /DP Minimal 50%|50% Deposit/i }).click();
     await page.locator("#book-references").setInputFiles(sampleImage);
     await page.click('form button[type="submit"]');
 
     const ticketHeading = page.locator("#track h3", { hasText: /^NCHA-/ });
     await expect(ticketHeading).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.locator('#track img[alt="QRIS Make Up by Nicha"]'),
+    ).toBeVisible();
     const createdCode = (await ticketHeading.innerText()).trim();
 
     // 2. Open /track/[code] & upload payment proof as guest

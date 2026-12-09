@@ -1,6 +1,10 @@
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { MAX_DAILY_PEOPLE } from "@/lib/cart/cart-logic";
 
 export const HOME_SERVICE_TRAVEL_BUFFER = 30;
+export const REST_BREAK_MINUTES = 60;
+export const DEFAULT_OPEN_TIME = "03:00";
+export const DEFAULT_CLOSE_TIME = "20:00";
 const SLOT_STEP_MINUTES = 30;
 
 export type WorkingScheduleInput = {
@@ -30,8 +34,81 @@ function formatMinutes(totalMinutes: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
+function getWibYmd(date: Date): { year: number; month: number; day: number } {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+
+  return {
+    year: Number(parts.find((p) => p.type === "year")?.value ?? 2026),
+    month: Number(parts.find((p) => p.type === "month")?.value ?? 1),
+    day: Number(parts.find((p) => p.type === "day")?.value ?? 1),
+  };
+}
+
+function formatYmd(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/**
+ * Returns WIB booking date window:
+ * - minDate: H+1 (tomorrow; same-day booking disabled)
+ * - maxDate: +1 calendar month from today (e.g. Dec 8 -> Jan 8)
+ */
+export function getBookingDateBounds(now: Date = new Date()): {
+  today: string;
+  minDate: string;
+  maxDate: string;
+} {
+  const { year, month, day } = getWibYmd(now);
+  const today = formatYmd(year, month, day);
+
+  const minUtc = new Date(Date.UTC(year, month - 1, day + 1));
+  const minDate = formatYmd(
+    minUtc.getUTCFullYear(),
+    minUtc.getUTCMonth() + 1,
+    minUtc.getUTCDate(),
+  );
+
+  // Add 1 calendar month, clamping day to last day of target month if needed
+  const targetMonthIndex = month; // 0-based next month (since `month` is 1-based)
+  const lastDayOfNextMonth = new Date(
+    Date.UTC(year, targetMonthIndex + 1, 0),
+  ).getUTCDate();
+  const maxUtc = new Date(
+    Date.UTC(year, targetMonthIndex, Math.min(day, lastDayOfNextMonth)),
+  );
+  const maxDate = formatYmd(
+    maxUtc.getUTCFullYear(),
+    maxUtc.getUTCMonth() + 1,
+    maxUtc.getUTCDate(),
+  );
+
+  return { today, minDate, maxDate };
+}
+
+export function isDateWithinBookingWindow(
+  dateStr: string,
+  now: Date = new Date(),
+): boolean {
+  const { minDate, maxDate } = getBookingDateBounds(now);
+  return dateStr >= minDate && dateStr <= maxDate;
+}
+
 export function getWibDayOfWeek(dateStr: string): number {
   return new Date(`${dateStr}T12:00:00+07:00`).getUTCDay();
+}
+
+export function computeEffectiveBlockMinutes(
+  makeupDurationMinutes: number,
+  serviceLocation: "STUDIO" | "HOME_SERVICE",
+): number {
+  const travel =
+    serviceLocation === "HOME_SERVICE" ? HOME_SERVICE_TRAVEL_BUFFER : 0;
+  return makeupDurationMinutes + REST_BREAK_MINUTES + travel;
 }
 
 export function computeAvailableSlots(params: {
@@ -126,17 +203,46 @@ export async function expireStaleHolds(): Promise<void> {
 export async function getAvailableSlotsForDate(
   date: string,
   totalMinutes: number,
-): Promise<{ isOpen: boolean; slots: string[] }> {
+  requestedPeople = 1,
+): Promise<{
+  isOpen: boolean;
+  reason: "OK" | "OUT_OF_RANGE" | "CLOSED" | "FULL_BOOKED";
+  remainingQuota: number;
+  maxDailyPeople: number;
+  slots: string[];
+}> {
+  const now = new Date();
+  if (!isDateWithinBookingWindow(date, now)) {
+    return {
+      isOpen: false,
+      reason: "OUT_OF_RANGE",
+      remainingQuota: 0,
+      maxDailyPeople: MAX_DAILY_PEOPLE,
+      slots: [],
+    };
+  }
+
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     const fallback = computeAvailableSlots({
       date,
       totalMinutes,
-      schedule: { isOpen: true, openTime: "05:00", closeTime: "20:00" },
+      schedule: {
+        isOpen: true,
+        openTime: DEFAULT_OPEN_TIME,
+        closeTime: DEFAULT_CLOSE_TIME,
+      },
       blockedWindows: [],
       slotHolds: [],
+      now,
     });
-    return { isOpen: true, slots: fallback };
+    return {
+      isOpen: true,
+      reason: "OK",
+      remainingQuota: MAX_DAILY_PEOPLE,
+      maxDailyPeople: MAX_DAILY_PEOPLE,
+      slots: fallback,
+    };
   }
 
   const dayOfWeek = getWibDayOfWeek(date);
@@ -157,7 +263,7 @@ export async function getAvailableSlotsForDate(
         .gt("endAt", dayStartIso),
       supabase
         .from("SlotHold")
-        .select("startAt, endAt, lockState, expiresAt")
+        .select("orderId, startAt, endAt, lockState, expiresAt")
         .in("lockState", ["HELD", "CONFIRMED"])
         .lt("startAt", dayEndIso)
         .gt("endAt", dayStartIso),
@@ -165,17 +271,73 @@ export async function getAvailableSlotsForDate(
 
   const effectiveSchedule: WorkingScheduleInput = schedule ?? {
     isOpen: true,
-    openTime: "05:00",
-    closeTime: "20:00",
+    openTime: DEFAULT_OPEN_TIME,
+    closeTime: DEFAULT_CLOSE_TIME,
   };
+
+  if (!effectiveSchedule.isOpen) {
+    return {
+      isOpen: false,
+      reason: "CLOSED",
+      remainingQuota: 0,
+      maxDailyPeople: MAX_DAILY_PEOPLE,
+      slots: [],
+    };
+  }
+
+  const nowMs = now.getTime();
+  const activeHolds = (holds ?? []).filter(
+    (h) =>
+      h.lockState === "CONFIRMED" ||
+      (h.lockState === "HELD" && new Date(h.expiresAt).getTime() > nowMs),
+  );
+
+  let bookedPeople = 0;
+  const activeOrderIds = activeHolds.map((h) => h.orderId);
+  if (activeOrderIds.length > 0) {
+    const [{ data: orderItems }, { data: pkgFlags }] = await Promise.all([
+      supabase
+        .from("OrderItem")
+        .select("packageId, quantity")
+        .in("orderId", activeOrderIds),
+      supabase.from("ServicePackage").select("id, isAddOn"),
+    ]);
+
+    const addOnSet = new Set(
+      (pkgFlags ?? []).filter((p) => p.isAddOn).map((p) => p.id),
+    );
+    bookedPeople = (orderItems ?? []).reduce(
+      (sum, item) =>
+        addOnSet.has(item.packageId) ? sum : sum + (item.quantity ?? 0),
+      0,
+    );
+  }
+
+  const remainingQuota = Math.max(0, MAX_DAILY_PEOPLE - bookedPeople);
+  if (remainingQuota === 0 || remainingQuota < Math.max(1, requestedPeople)) {
+    return {
+      isOpen: true,
+      reason: "FULL_BOOKED",
+      remainingQuota,
+      maxDailyPeople: MAX_DAILY_PEOPLE,
+      slots: [],
+    };
+  }
 
   const slots = computeAvailableSlots({
     date,
     totalMinutes,
     schedule: effectiveSchedule,
     blockedWindows: (blocked ?? []) as IntervalInput[],
-    slotHolds: (holds ?? []) as SlotHoldInput[],
+    slotHolds: activeHolds as SlotHoldInput[],
+    now,
   });
 
-  return { isOpen: effectiveSchedule.isOpen, slots };
+  return {
+    isOpen: true,
+    reason: slots.length === 0 ? "FULL_BOOKED" : "OK",
+    remainingQuota,
+    maxDailyPeople: MAX_DAILY_PEOPLE,
+    slots,
+  };
 }
