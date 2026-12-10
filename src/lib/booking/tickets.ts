@@ -31,6 +31,8 @@ export type BookingTicket = {
   totalDurationMinutes: number;
   totalAmountIdr: number;
   paymentMethodCode: string;
+  paymentScheme?: "DP_50" | "FULL";
+  payableNowIdr?: number;
   skinNotes?: string;
   status: BookingStatus;
   persistence: "database" | "local";

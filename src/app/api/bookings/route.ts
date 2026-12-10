@@ -2,17 +2,27 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { servicePackages } from "@/data/packages";
-import { summarizeCart } from "@/lib/cart/cart-logic";
+import {
+  countMainServicePeople,
+  summarizeCart,
+  validateCartRules,
+} from "@/lib/cart/cart-logic";
 import {
   generateTicketCode,
   type BookingTicket,
   type TicketLineItem,
 } from "@/lib/booking/tickets";
 import {
+  computeEffectiveBlockMinutes,
   expireStaleHolds,
   getAvailableSlotsForDate,
   HOME_SERVICE_TRAVEL_BUFFER,
+  isDateWithinBookingWindow,
 } from "@/lib/booking/slot-engine";
+import {
+  calculatePayableNow,
+  encodeSkinNotesWithPayment,
+} from "@/lib/booking/payment-scheme";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 const ALLOWED_IMAGE_MIME = new Set([
@@ -31,7 +41,8 @@ const createBookingSchema = z.object({
   serviceAddress: z.string().trim().optional(),
   eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startTime: z.string().regex(/^\d{2}:\d{2}$/),
-  paymentMethodCode: z.string().trim().default("BCA_VA"),
+  paymentMethodCode: z.string().trim().default("QRIS_STUDIO"),
+  paymentScheme: z.enum(["DP_50", "FULL"]).default("FULL"),
   skinNotes: z.string().trim().max(500).optional(),
   userId: z.string().uuid().optional().nullable(),
   locale: z.enum(["id", "en"]).default("id"),
@@ -39,7 +50,7 @@ const createBookingSchema = z.object({
     .array(
       z.object({
         packageId: z.string().min(1),
-        quantity: z.number().int().min(1).max(10),
+        quantity: z.number().int().min(1).max(5),
       }),
     )
     .min(1),
@@ -101,6 +112,18 @@ export async function POST(request: Request) {
     );
   }
 
+  if (!isDateWithinBookingWindow(data.eventDate)) {
+    return NextResponse.json(
+      {
+        error:
+          data.locale === "id"
+            ? "Booking minimal H-1 (besok) dan maksimal 1 bulan ke depan."
+            : "Booking is available from tomorrow (H-1) up to 1 month ahead.",
+      },
+      { status: 400 },
+    );
+  }
+
   const supabase = getSupabaseAdmin();
   let catalog = servicePackages.map((pkg) => ({
     id: pkg.id,
@@ -110,20 +133,32 @@ export async function POST(request: Request) {
     priceIdr: pkg.priceIdr,
     durationMinutes: pkg.durationMinutes,
     bufferMinutes: pkg.bufferMinutes,
+    isAddOn: Boolean(pkg.isAddOn),
   }));
 
   if (supabase) {
     const { data: dbPackages } = await supabase
       .from("ServicePackage")
-      .select("id, slug, nameId, nameEn, priceIdr, durationMinutes, bufferMinutes")
+      .select(
+        "id, slug, nameId, nameEn, priceIdr, durationMinutes, bufferMinutes, isAddOn",
+      )
       .eq("isActive", true);
     if (dbPackages && dbPackages.length > 0) {
       catalog = dbPackages;
     }
   }
 
+  const cartCheck = validateCartRules(data.items, catalog);
+  if (!cartCheck.ok) {
+    return NextResponse.json(
+      { error: data.locale === "id" ? cartCheck.messageId : cartCheck.messageEn },
+      { status: 400 },
+    );
+  }
+
   const packageMap = new Map(catalog.map((pkg) => [pkg.id, pkg]));
   const summary = summarizeCart(data.items, catalog);
+  const requestedPeople = Math.max(1, countMainServicePeople(data.items, catalog));
 
   if (summary.itemCount === 0 || summary.totalPriceIdr <= 0) {
     return NextResponse.json({ error: "No valid packages selected" }, { status: 400 });
@@ -145,7 +180,10 @@ export async function POST(request: Request) {
 
   const travelBuffer =
     data.serviceLocation === "HOME_SERVICE" ? HOME_SERVICE_TRAVEL_BUFFER : 0;
-  const totalBlocked = summary.totalBlockedMinutes + travelBuffer;
+  const totalBlocked = computeEffectiveBlockMinutes(
+    summary.totalDurationMinutes,
+    data.serviceLocation,
+  );
   const slotStart = new Date(`${data.eventDate}T${data.startTime}:00+07:00`);
   const slotEnd = new Date(slotStart.getTime() + totalBlocked * 60_000);
   const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);
@@ -157,10 +195,21 @@ export async function POST(request: Request) {
     .update(accessToken)
     .digest("hex");
 
+  const payableNowIdr = calculatePayableNow(
+    summary.totalPriceIdr,
+    data.paymentScheme,
+  );
+  const encodedNotes = encodeSkinNotesWithPayment(
+    data.paymentScheme,
+    summary.totalPriceIdr,
+    data.skinNotes,
+  );
+
+  const schemeLabel = data.paymentScheme === "DP_50" ? "DP 50%" : "Bayar Full 100%";
   const initialNote =
     data.locale === "id"
-      ? "Jadwal dibuat dan slot dikunci sementara. Menunggu transfer pembayaran."
-      : "Schedule created and slot temporarily held. Awaiting payment transfer.";
+      ? `Jadwal dibuat (${schemeLabel}, tagihan awal Rp ${payableNowIdr.toLocaleString("id-ID")}). Menunggu pembayaran.`
+      : `Schedule created (${schemeLabel}, payable now IDR ${payableNowIdr.toLocaleString("en-US")}). Awaiting payment.`;
 
   const ticket: BookingTicket = {
     code,
@@ -174,6 +223,8 @@ export async function POST(request: Request) {
     totalDurationMinutes: totalBlocked,
     totalAmountIdr: summary.totalPriceIdr,
     paymentMethodCode: data.paymentMethodCode,
+    paymentScheme: data.paymentScheme,
+    payableNowIdr,
     skinNotes: data.skinNotes || undefined,
     status: "PENDING_PAYMENT",
     persistence: "local",
@@ -198,7 +249,19 @@ export async function POST(request: Request) {
     const availability = await getAvailableSlotsForDate(
       data.eventDate,
       totalBlocked,
+      requestedPeople,
     );
+    if (availability.reason === "FULL_BOOKED") {
+      return NextResponse.json(
+        {
+          error:
+            data.locale === "id"
+              ? `Kuota harian maksimal 5 orang sudah penuh (tersisa ${availability.remainingQuota} orang). Pilih tanggal lain.`
+              : `Daily capacity of 5 people is full (${availability.remainingQuota} remaining). Choose another date.`,
+        },
+        { status: 409 },
+      );
+    }
     if (!availability.isOpen || !availability.slots.includes(data.startTime)) {
       return NextResponse.json(
         {
@@ -234,7 +297,7 @@ export async function POST(request: Request) {
       slotStart: slotStart.toISOString(),
       slotEnd: slotEnd.toISOString(),
       totalAmountIdr: summary.totalPriceIdr,
-      skinNotes: data.skinNotes ?? null,
+      skinNotes: encodedNotes,
       status: "PENDING_PAYMENT",
       expiresAt: expiresAt.toISOString(),
     });

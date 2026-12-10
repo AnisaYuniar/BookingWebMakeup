@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { formatIdr } from "@/lib/format";
 import { normalizeWhatsAppPhone } from "@/lib/auth/roles";
+import type { PaymentScheme } from "@/lib/booking/payment-scheme";
 import {
   updateOrderStatusAction,
   verifyPaymentAction,
@@ -27,6 +28,9 @@ export type AdminOrderRow = {
   slotStart: string;
   slotEnd: string;
   totalAmountIdr: number;
+  paymentScheme: PaymentScheme;
+  payableNowIdr: number;
+  remainingIdr: number;
   skinNotes: string | null;
   createdAt: string;
   items: {
@@ -215,6 +219,9 @@ export function AdminOrdersClient({ orders }: { orders: AdminOrderRow[] }) {
                       <span className="rounded-full border border-hairline bg-surface px-3 py-0.5 font-mono text-[11px]">
                         {order.status}
                       </span>
+                      <span className="rounded-full border border-accent/40 bg-blush px-2.5 py-0.5 font-mono text-[10px] font-medium text-ink">
+                        {order.paymentScheme === "DP_50" ? "DP 50%" : "FULL 100%"}
+                      </span>
                     </div>
                     <p className="mt-1 text-sm font-medium text-ink">
                       {order.customerName} &middot;{" "}
@@ -234,9 +241,16 @@ export function AdminOrdersClient({ orders }: { orders: AdminOrderRow[] }) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono text-base font-semibold tabular-nums text-ink">
-                      {formatIdr(order.totalAmountIdr)}
-                    </span>
+                    <div className="text-right">
+                      <span className="block font-mono text-base font-semibold tabular-nums text-ink">
+                        {formatIdr(order.payableNowIdr)}
+                      </span>
+                      {order.remainingIdr > 0 ? (
+                        <span className="block font-mono text-[11px] tabular-nums text-muted">
+                          Total {formatIdr(order.totalAmountIdr)} &middot; Sisa {formatIdr(order.remainingIdr)}
+                        </span>
+                      ) : null}
+                    </div>
                     {waPhone ? (
                       <a
                         href={`https://wa.me/${waPhone}?text=${waText}`}

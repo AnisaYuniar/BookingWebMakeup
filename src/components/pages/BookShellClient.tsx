@@ -18,6 +18,19 @@ import { formatDuration, formatIdr } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/context";
 import { useCart } from "@/lib/cart/cart-store";
 import {
+  countMainServicePeople,
+  getMaxQuantityForPackage,
+  MAX_DAILY_PEOPLE,
+} from "@/lib/cart/cart-logic";
+import {
+  computeEffectiveBlockMinutes,
+  getBookingDateBounds,
+} from "@/lib/booking/slot-engine";
+import {
+  calculatePayableNow,
+  type PaymentScheme,
+} from "@/lib/booking/payment-scheme";
+import {
   DEMO_TICKET,
   findBookingTicketLocal,
   saveBookingTicket,
@@ -25,9 +38,12 @@ import {
   type BookingStatus,
   type BookingTicket,
 } from "@/lib/booking/tickets";
+import { QrisPaymentCard } from "@/components/booking/QrisPaymentCard";
 import { SplitHeadline } from "@/components/motion/SplitHeadline";
 
 const START_HOURS = [
+  "03:00",
+  "04:00",
   "05:00",
   "06:00",
   "07:00",
@@ -45,8 +61,7 @@ const START_HOURS = [
 ];
 
 function getDefaultEventDate(): string {
-  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  return tomorrow.toISOString().slice(0, 10);
+  return getBookingDateBounds().minDate;
 }
 
 function getStatusBadgeLabel(status: BookingStatus, locale: "id" | "en"): string {
@@ -73,6 +88,12 @@ export function BookShellClient() {
     [],
   );
 
+  const dateBounds = useMemo(() => getBookingDateBounds(), []);
+  const mainPeopleCount = useMemo(
+    () => countMainServicePeople(items, servicePackages),
+    [items],
+  );
+
   const [userId, setUserId] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -81,13 +102,18 @@ export function BookShellClient() {
   const [startTime, setStartTime] = useState("07:00");
   const [serviceLocation, setServiceLocation] = useState<"STUDIO" | "HOME_SERVICE">("STUDIO");
   const [serviceAddress, setServiceAddress] = useState("");
-  const [paymentMethodCode, setPaymentMethodCode] = useState("BCA_VA");
+  const [paymentMethodCode, setPaymentMethodCode] = useState("QRIS_STUDIO");
+  const [paymentScheme, setPaymentScheme] = useState<PaymentScheme>("FULL");
   const [skinNotes, setSkinNotes] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [availableSlots, setAvailableSlots] = useState<string[]>(START_HOURS);
   const [isStudioOpen, setIsStudioOpen] = useState(true);
+  const [slotReason, setSlotReason] = useState<
+    "OK" | "OUT_OF_RANGE" | "CLOSED" | "FULL_BOOKED"
+  >("OK");
+  const [remainingQuota, setRemainingQuota] = useState<number>(MAX_DAILY_PEOPLE);
   const [loadedSlotKey, setLoadedSlotKey] = useState<string | null>(null);
   const [refFiles, setRefFiles] = useState<File[]>([]);
   const [refError, setRefError] = useState<string | null>(null);
@@ -103,26 +129,36 @@ export function BookShellClient() {
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofFeedback, setProofFeedback] = useState<string | null>(null);
 
-  const estimatedBlockedWithTravel =
-    summary.totalBlockedMinutes + (serviceLocation === "HOME_SERVICE" ? 30 : 0);
-  const currentSlotKey = `${eventDate}:${Math.max(30, estimatedBlockedWithTravel)}`;
+  const estimatedBlockedWithTravel = computeEffectiveBlockMinutes(
+    summary.totalDurationMinutes > 0 ? summary.totalDurationMinutes : 60,
+    serviceLocation,
+  );
+  const requestedPeople = Math.max(1, mainPeopleCount);
+  const currentSlotKey = `${eventDate}:${estimatedBlockedWithTravel}:${requestedPeople}`;
   const slotsLoading = loadedSlotKey !== currentSlotKey;
 
   useEffect(() => {
-    const duration = Math.max(30, estimatedBlockedWithTravel);
-    const key = `${eventDate}:${duration}`;
+    const duration = Math.max(60, estimatedBlockedWithTravel);
+    const key = `${eventDate}:${duration}:${requestedPeople}`;
     let cancelled = false;
 
     void fetch(
-      `/api/slots?date=${encodeURIComponent(eventDate)}&duration=${duration}`,
+      `/api/slots?date=${encodeURIComponent(eventDate)}&duration=${duration}&people=${requestedPeople}`,
     )
       .then(async (res) => {
         if (!res.ok) return null;
-        return (await res.json()) as { isOpen: boolean; slots: string[] };
+        return (await res.json()) as {
+          isOpen: boolean;
+          reason?: "OK" | "OUT_OF_RANGE" | "CLOSED" | "FULL_BOOKED";
+          remainingQuota?: number;
+          slots: string[];
+        };
       })
       .then((data) => {
         if (cancelled || !data) return;
         setIsStudioOpen(data.isOpen);
+        setSlotReason(data.reason ?? "OK");
+        setRemainingQuota(data.remainingQuota ?? MAX_DAILY_PEOPLE);
         setAvailableSlots(data.slots);
         setStartTime((prev) =>
           data.slots.includes(prev) ? prev : (data.slots[0] ?? ""),
@@ -131,6 +167,7 @@ export function BookShellClient() {
       .catch(() => {
         if (!cancelled) {
           setIsStudioOpen(true);
+          setSlotReason("OK");
           setAvailableSlots(START_HOURS);
         }
       })
@@ -141,7 +178,7 @@ export function BookShellClient() {
     return () => {
       cancelled = true;
     };
-  }, [eventDate, estimatedBlockedWithTravel]);
+  }, [eventDate, estimatedBlockedWithTravel, requestedPeople]);
 
   const lookupTicket = useCallback(async (rawCode: string, syncInput = false) => {
     const normalized = rawCode.trim().toUpperCase();
@@ -294,6 +331,7 @@ export function BookShellClient() {
         eventDate,
         startTime,
         paymentMethodCode,
+        paymentScheme,
         skinNotes: skinNotes || undefined,
         userId,
         locale,
@@ -535,9 +573,18 @@ export function BookShellClient() {
                           </span>
                           <button
                             type="button"
+                            disabled={
+                              item.quantity >=
+                                getMaxQuantityForPackage(
+                                  pkg.id,
+                                  Boolean(pkg.isAddOn),
+                                ) ||
+                              (!pkg.isAddOn &&
+                                mainPeopleCount >= MAX_DAILY_PEOPLE)
+                            }
                             onClick={() => updateQuantity(pkg.id, item.quantity + 1)}
                             aria-label={`Tambah ${name}`}
-                            className="inline-flex h-8 w-8 items-center justify-center"
+                            className="inline-flex h-8 w-8 items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <Plus size={13} aria-hidden="true" />
                           </button>
@@ -574,6 +621,11 @@ export function BookShellClient() {
                     {formatIdr(summary.totalPriceIdr)}
                   </span>
                 </div>
+                <p className="pt-1 text-xs text-muted">
+                  {locale === "id"
+                    ? "Maks 2 qty per paket; khusus Wedding Guest & Gradu Family dapat lebih dari 2 (maks 5 orang/hari). Estimasi sudah termasuk jeda istirahat 1 jam."
+                    : "Max 2 qty per package; Wedding Guest & Gradu Family allow more than 2 (max 5 people/day). Duration includes 1-hour rest break."}
+                </p>
               </div>
             </div>
           )}
@@ -692,10 +744,25 @@ export function BookShellClient() {
                 id="book-date"
                 type="date"
                 required
+                min={dateBounds.minDate}
+                max={dateBounds.maxDate}
                 value={eventDate}
                 onChange={(e) => setEventDate(e.target.value)}
                 className="mt-1.5 h-11 w-full rounded-xl border border-ink/25 bg-ground px-4 text-sm text-ink"
               />
+              <p className="mt-1 font-mono text-[11px] text-muted">
+                {slotReason === "OUT_OF_RANGE"
+                  ? locale === "id"
+                    ? `Minimal H-1 (${dateBounds.minDate}) s.d. ${dateBounds.maxDate}`
+                    : `Min tomorrow (${dateBounds.minDate}) up to ${dateBounds.maxDate}`
+                  : slotReason === "FULL_BOOKED"
+                    ? locale === "id"
+                      ? `Full Booked (sisa ${remainingQuota}/${MAX_DAILY_PEOPLE} orang)`
+                      : `Full Booked (${remainingQuota}/${MAX_DAILY_PEOPLE} left)`
+                    : locale === "id"
+                      ? `Sisa kuota: ${remainingQuota}/${MAX_DAILY_PEOPLE} orang`
+                      : `Daily quota left: ${remainingQuota}/${MAX_DAILY_PEOPLE}`}
+              </p>
             </div>
 
             <div>
@@ -714,13 +781,17 @@ export function BookShellClient() {
               >
                 {availableSlots.length === 0 ? (
                   <option value="">
-                    {!isStudioOpen
+                    {slotReason === "OUT_OF_RANGE"
                       ? locale === "id"
-                        ? "Studio Tutup"
-                        : "Studio Closed"
-                      : locale === "id"
-                        ? "Slot Penuh"
-                        : "No Slots Left"}
+                        ? "Di Luar Rentang (H-1..1 Bln)"
+                        : "Out of Booking Window"
+                      : !isStudioOpen
+                        ? locale === "id"
+                          ? "Studio Tutup"
+                          : "Studio Closed"
+                        : locale === "id"
+                          ? "Full Booked (Maks 5 Orang)"
+                          : "Full Booked (Max 5 People)"}
                   </option>
                 ) : (
                   availableSlots.map((hour) => (
@@ -745,11 +816,58 @@ export function BookShellClient() {
                 onChange={(e) => setPaymentMethodCode(e.target.value)}
                 className="mt-1.5 h-11 w-full rounded-xl border border-ink/25 bg-ground px-3 text-sm text-ink"
               >
+                <option value="QRIS_STUDIO">QRIS Make Up by Nicha</option>
                 <option value="BCA_VA">Transfer BCA</option>
                 <option value="MANDIRI_TRF">Transfer Mandiri</option>
-                <option value="QRIS_STUDIO">QRIS Make Up by Nicha</option>
               </select>
             </div>
+          </div>
+
+          <div className="mt-4">
+            <span className="block font-mono text-xs uppercase tracking-[0.1em] text-muted">
+              {locale === "id" ? "Opsi Pembayaran" : "Payment Option"}
+            </span>
+            <div className="mt-2 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                aria-pressed={paymentScheme === "DP_50"}
+                onClick={() => setPaymentScheme("DP_50")}
+                className={`h-10 rounded-full border px-5 text-xs font-medium transition-colors ${
+                  paymentScheme === "DP_50"
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-hairline bg-ground text-ink hover:border-ink/40"
+                }`}
+              >
+                {locale === "id" ? "DP Minimal 50%" : "50% Deposit (DP)"}
+              </button>
+              <button
+                type="button"
+                aria-pressed={paymentScheme === "FULL"}
+                onClick={() => setPaymentScheme("FULL")}
+                className={`h-10 rounded-full border px-5 text-xs font-medium transition-colors ${
+                  paymentScheme === "FULL"
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-hairline bg-ground text-ink hover:border-ink/40"
+                }`}
+              >
+                {locale === "id" ? "Bayar Full (100%)" : "Full Payment (100%)"}
+              </button>
+            </div>
+            {summary.totalPriceIdr > 0 ? (
+              <p className="mt-2 font-mono text-xs tabular-nums text-muted">
+                {locale === "id" ? "Bayar sekarang:" : "Payable now:"}{" "}
+                <span className="font-semibold text-accent">
+                  {formatIdr(
+                    calculatePayableNow(summary.totalPriceIdr, paymentScheme),
+                  )}
+                </span>
+                {paymentScheme === "DP_50"
+                  ? locale === "id"
+                    ? ` (Sisa hari-H: ${formatIdr(summary.totalPriceIdr - calculatePayableNow(summary.totalPriceIdr, "DP_50"))})`
+                    : ` (Balance on event day: ${formatIdr(summary.totalPriceIdr - calculatePayableNow(summary.totalPriceIdr, "DP_50"))})`
+                  : ""}
+              </p>
+            ) : null}
           </div>
 
           <div className="mt-4">
@@ -1024,7 +1142,14 @@ export function BookShellClient() {
                 <div className="mt-6 border-t border-hairline pt-5">
                   {activeTicket.status === "PENDING_PAYMENT" ||
                   activeTicket.status === "PAYMENT_REJECTED" ? (
-                    <form onSubmit={handleConfirmPayment} className="mb-4 space-y-3">
+                    <>
+                      <QrisPaymentCard
+                        totalAmountIdr={activeTicket.totalAmountIdr}
+                        paymentScheme={activeTicket.paymentScheme}
+                        payableNowIdr={activeTicket.payableNowIdr}
+                        locale={locale}
+                      />
+                      <form onSubmit={handleConfirmPayment} className="mt-4 mb-4 space-y-3">
                       <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent">
                         {locale === "id"
                           ? "Upload Bukti Pembayaran"
@@ -1096,6 +1221,7 @@ export function BookShellClient() {
                             : "Submit Payment Proof"}
                       </button>
                     </form>
+                    </>
                   ) : null}
 
                   <a

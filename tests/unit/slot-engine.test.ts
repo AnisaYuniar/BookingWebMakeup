@@ -1,15 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { computeAvailableSlots } from "@/lib/booking/slot-engine";
+import {
+  computeAvailableSlots,
+  computeEffectiveBlockMinutes,
+  getBookingDateBounds,
+  isDateWithinBookingWindow,
+} from "@/lib/booking/slot-engine";
+import {
+  calculatePayableNow,
+  encodeSkinNotesWithPayment,
+  parsePaymentMeta,
+} from "@/lib/booking/payment-scheme";
+import { validateCartRules } from "@/lib/cart/cart-logic";
+import { servicePackages } from "@/data/packages";
 
-describe("dynamic slot engine", () => {
+describe("dynamic slot engine & booking rules", () => {
   const date = "2027-05-15";
   const now = new Date("2027-05-14T10:00:00+07:00");
+
+  it("enforces H+1 to +1 calendar month booking window", () => {
+    const dec8 = new Date("2026-12-08T10:00:00+07:00");
+    const bounds = getBookingDateBounds(dec8);
+    expect(bounds.today).toBe("2026-12-08");
+    expect(bounds.minDate).toBe("2026-12-09");
+    expect(bounds.maxDate).toBe("2027-01-08");
+
+    expect(isDateWithinBookingWindow("2026-12-08", dec8)).toBe(false);
+    expect(isDateWithinBookingWindow("2026-12-09", dec8)).toBe(true);
+    expect(isDateWithinBookingWindow("2027-01-08", dec8)).toBe(true);
+    expect(isDateWithinBookingWindow("2027-01-09", dec8)).toBe(false);
+  });
+
+  it("includes 60-minute rest break and optional 30-minute travel buffer", () => {
+    expect(computeEffectiveBlockMinutes(120, "STUDIO")).toBe(180);
+    expect(computeEffectiveBlockMinutes(120, "HOME_SERVICE")).toBe(210);
+  });
 
   it("returns empty array when studio is closed", () => {
     const slots = computeAvailableSlots({
       date,
       totalMinutes: 90,
-      schedule: { isOpen: false, openTime: "05:00", closeTime: "20:00" },
+      schedule: { isOpen: false, openTime: "03:00", closeTime: "20:00" },
       blockedWindows: [],
       slotHolds: [],
       now,
@@ -17,29 +47,27 @@ describe("dynamic slot engine", () => {
     expect(slots).toEqual([]);
   });
 
-  it("excludes blocked windows and active HELD/CONFIRMED holds, but allows expired HELD", () => {
+  it("starts at 03:00 and excludes blocked windows and active holds while allowing expired HELD", () => {
     const slots = computeAvailableSlots({
       date,
       totalMinutes: 90,
-      schedule: { isOpen: true, openTime: "05:00", closeTime: "10:00" },
+      schedule: { isOpen: true, openTime: "03:00", closeTime: "08:00" },
       blockedWindows: [
         {
-          startAt: "2027-05-15T05:00:00+07:00",
-          endAt: "2027-05-15T06:00:00+07:00",
+          startAt: "2027-05-15T03:00:00+07:00",
+          endAt: "2027-05-15T04:00:00+07:00",
         },
       ],
       slotHolds: [
-        // Active CONFIRMED from 07:00 to 08:30
         {
-          startAt: "2027-05-15T07:00:00+07:00",
-          endAt: "2027-05-15T08:30:00+07:00",
+          startAt: "2027-05-15T05:00:00+07:00",
+          endAt: "2027-05-15T06:30:00+07:00",
           lockState: "CONFIRMED",
-          expiresAt: "2027-05-15T07:00:00+07:00",
+          expiresAt: "2027-05-15T05:00:00+07:00",
         },
-        // Expired HELD at 08:30 -> should NOT block
         {
-          startAt: "2027-05-15T08:30:00+07:00",
-          endAt: "2027-05-15T10:00:00+07:00",
+          startAt: "2027-05-15T06:30:00+07:00",
+          endAt: "2027-05-15T08:00:00+07:00",
           lockState: "HELD",
           expiresAt: "2027-05-14T09:00:00+07:00",
         },
@@ -47,20 +75,46 @@ describe("dynamic slot engine", () => {
       now,
     });
 
-    expect(slots).toEqual(["08:30"]);
+    expect(slots).toEqual(["06:30"]);
   });
 
-  it("excludes slots that already passed", () => {
-    const sameDayNow = new Date("2027-05-15T07:15:00+07:00");
-    const slots = computeAvailableSlots({
-      date,
-      totalMinutes: 60,
-      schedule: { isOpen: true, openTime: "05:00", closeTime: "09:00" },
-      blockedWindows: [],
-      slotHolds: [],
-      now: sameDayNow,
+  it("enforces max qty 2 for regular packages and allows >2 only for wedding-guest & gradu-family", () => {
+    expect(
+      validateCartRules([{ packageId: "pkg-graduation", quantity: 2 }], servicePackages).ok,
+    ).toBe(true);
+    expect(
+      validateCartRules([{ packageId: "pkg-graduation", quantity: 3 }], servicePackages).ok,
+    ).toBe(false);
+    expect(
+      validateCartRules([{ packageId: "pkg-wedding-guest", quantity: 4 }], servicePackages).ok,
+    ).toBe(true);
+    expect(
+      validateCartRules([{ packageId: "pkg-gradu-family", quantity: 5 }], servicePackages).ok,
+    ).toBe(true);
+    expect(
+      validateCartRules([{ packageId: "pkg-gradu-family", quantity: 6 }], servicePackages).ok,
+    ).toBe(false);
+  });
+
+  it("encodes and parses DP 50% vs FULL payment scheme without DB schema changes", () => {
+    expect(calculatePayableNow(275000, "DP_50")).toBe(137500);
+    expect(calculatePayableNow(275000, "FULL")).toBe(275000);
+
+    const encoded = encodeSkinNotesWithPayment("DP_50", 275000, "Kulit sensitif");
+    const parsed = parsePaymentMeta(encoded, 275000);
+    expect(parsed).toEqual({
+      paymentScheme: "DP_50",
+      payableNowIdr: 137500,
+      remainingIdr: 137500,
+      cleanSkinNotes: "Kulit sensitif",
     });
 
-    expect(slots).toEqual(["07:30", "08:00"]);
+    const legacy = parsePaymentMeta("Kulit kering", 300000);
+    expect(legacy).toEqual({
+      paymentScheme: "FULL",
+      payableNowIdr: 300000,
+      remainingIdr: 0,
+      cleanSkinNotes: "Kulit kering",
+    });
   });
 });

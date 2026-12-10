@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { servicePackages } from "@/data/packages";
 import { type BookingStatus, type BookingTicket } from "@/lib/booking/tickets";
+import { parsePaymentMeta } from "@/lib/booking/payment-scheme";
 import { getAuthContext } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
@@ -59,7 +60,7 @@ export async function GET(request: Request) {
     const { data: order, error } = await supabase
       .from("Order")
       .select(
-        "id, trackingCode, userId, accessTokenHash, customerName, customerEmail, customerPhone, serviceLocation, serviceAddress, slotStart, slotEnd, totalAmountIdr, skinNotes, status, createdAt",
+        "id, trackingCode, userId, paymentMethodId, accessTokenHash, customerName, customerEmail, customerPhone, serviceLocation, serviceAddress, slotStart, slotEnd, totalAmountIdr, skinNotes, status, createdAt",
       )
       .eq("trackingCode", code)
       .maybeSingle();
@@ -77,18 +78,26 @@ export async function GET(request: Request) {
       (ctx && order.userId === ctx.user.id) ||
       (tokenHash !== null && tokenHash === order.accessTokenHash);
 
-    const [{ data: items }, { data: history }, { data: dbPkgs }] = await Promise.all([
-      supabase
-        .from("OrderItem")
-        .select("packageId, quantity, unitPriceIdr, unitDurationMinutes")
-        .eq("orderId", order.id),
-      supabase
-        .from("OrderStatusHistory")
-        .select("toStatus, note, createdAt")
-        .eq("orderId", order.id)
-        .order("createdAt", { ascending: true }),
-      supabase.from("ServicePackage").select("id, nameId"),
-    ]);
+    const [{ data: items }, { data: history }, { data: dbPkgs }, { data: pmRow }] =
+      await Promise.all([
+        supabase
+          .from("OrderItem")
+          .select("packageId, quantity, unitPriceIdr, unitDurationMinutes")
+          .eq("orderId", order.id),
+        supabase
+          .from("OrderStatusHistory")
+          .select("toStatus, note, createdAt")
+          .eq("orderId", order.id)
+          .order("createdAt", { ascending: true }),
+        supabase.from("ServicePackage").select("id, nameId"),
+        order.paymentMethodId
+          ? supabase
+              .from("PaymentMethod")
+              .select("code")
+              .eq("id", order.paymentMethodId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
 
     const packageMap = new Map(
       (dbPkgs && dbPkgs.length > 0
@@ -98,6 +107,7 @@ export async function GET(request: Request) {
     );
     const slotStartDate = new Date(order.slotStart);
     const slotEndDate = new Date(order.slotEnd);
+    const paymentMeta = parsePaymentMeta(order.skinNotes, order.totalAmountIdr);
 
     const ticket: BookingTicket = {
       code: order.trackingCode,
@@ -113,8 +123,10 @@ export async function GET(request: Request) {
         Math.round((slotEndDate.getTime() - slotStartDate.getTime()) / 60_000),
       ),
       totalAmountIdr: order.totalAmountIdr,
-      paymentMethodCode: "BCA_VA",
-      skinNotes: canViewPrivate ? (order.skinNotes ?? undefined) : undefined,
+      paymentMethodCode: pmRow?.code ?? "QRIS_STUDIO",
+      paymentScheme: paymentMeta.paymentScheme,
+      payableNowIdr: paymentMeta.payableNowIdr,
+      skinNotes: canViewPrivate ? (paymentMeta.cleanSkinNotes ?? undefined) : undefined,
       status: order.status as BookingStatus,
       persistence: "database",
       items: (items ?? []).map((item) => ({

@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { parsePaymentMeta } from "@/lib/booking/payment-scheme";
 import {
   AdminOrdersClient,
   type AdminOrderRow,
@@ -61,46 +62,52 @@ export default async function AdminOrdersPage() {
         }),
       ]);
 
-      orders = (orderRows ?? []).map((o) => ({
-        id: o.id,
-        trackingCode: o.trackingCode,
-        status: o.status,
-        customerName: o.customerName,
-        customerEmail: o.customerEmail,
-        customerPhone: o.customerPhone,
-        serviceLocation: o.serviceLocation,
-        serviceAddress: o.serviceAddress,
-        slotStart: o.slotStart,
-        slotEnd: o.slotEnd,
-        totalAmountIdr: o.totalAmountIdr,
-        skinNotes: o.skinNotes,
-        createdAt: o.createdAt,
-        items: (itemRows ?? [])
-          .filter((i) => i.orderId === o.id)
-          .map((i) => ({
-            id: i.id,
-            name: pkgMap.get(i.packageId) ?? i.packageId,
-            quantity: i.quantity,
-            unitPriceIdr: i.unitPriceIdr,
-          })),
-        proofs: (proofRows ?? [])
-          .filter((p) => p.orderId === o.id)
-          .map((p) => ({
-            id: p.id,
-            bankSenderName: p.bankSenderName,
-            referenceNumber: p.referenceNumber,
-            reviewStatus: p.reviewStatus,
-            adminNote: p.adminNote,
-            uploadedAt: p.uploadedAt,
-            signedUrl: proofUrls.get(p.id) ?? null,
-          })),
-        references: (refRows ?? [])
-          .filter((r) => r.orderId === o.id)
-          .map((r) => ({
-            id: r.id,
-            signedUrl: refUrls.get(r.id) ?? null,
-          })),
-      }));
+      orders = (orderRows ?? []).map((o) => {
+        const paymentMeta = parsePaymentMeta(o.skinNotes, o.totalAmountIdr);
+        return {
+          id: o.id,
+          trackingCode: o.trackingCode,
+          status: o.status,
+          customerName: o.customerName,
+          customerEmail: o.customerEmail,
+          customerPhone: o.customerPhone,
+          serviceLocation: o.serviceLocation,
+          serviceAddress: o.serviceAddress,
+          slotStart: o.slotStart,
+          slotEnd: o.slotEnd,
+          totalAmountIdr: o.totalAmountIdr,
+          paymentScheme: paymentMeta.paymentScheme,
+          payableNowIdr: paymentMeta.payableNowIdr,
+          remainingIdr: paymentMeta.remainingIdr,
+          skinNotes: paymentMeta.cleanSkinNotes,
+          createdAt: o.createdAt,
+          items: (itemRows ?? [])
+            .filter((i) => i.orderId === o.id)
+            .map((i) => ({
+              id: i.id,
+              name: pkgMap.get(i.packageId) ?? i.packageId,
+              quantity: i.quantity,
+              unitPriceIdr: i.unitPriceIdr,
+            })),
+          proofs: (proofRows ?? [])
+            .filter((p) => p.orderId === o.id)
+            .map((p) => ({
+              id: p.id,
+              bankSenderName: p.bankSenderName,
+              referenceNumber: p.referenceNumber,
+              reviewStatus: p.reviewStatus,
+              adminNote: p.adminNote,
+              uploadedAt: p.uploadedAt,
+              signedUrl: proofUrls.get(p.id) ?? null,
+            })),
+          references: (refRows ?? [])
+            .filter((r) => r.orderId === o.id)
+            .map((r) => ({
+              id: r.id,
+              signedUrl: refUrls.get(r.id) ?? null,
+            })),
+        };
+      });
     }
   }
 
