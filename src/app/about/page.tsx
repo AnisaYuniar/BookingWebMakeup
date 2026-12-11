@@ -4,7 +4,7 @@ import { AboutClient } from "@/components/pages/AboutClient";
 export const metadata: Metadata = {
   title: "Tentang Atelier",
   description:
-    "Pelajari standar sterilisasi alat, persiapan kulit terukur, dan jam layanan harian di Make Up by Nicha atelier Jakarta.",
+    "Kenali Nicha Elara, standar sterilisasi alat, persiapan kulit terukur, dan pendekatan tata rias di Make Up by Nicha Kediri.",
   alternates: { canonical: "/about" },
 };
 

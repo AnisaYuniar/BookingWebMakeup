@@ -186,6 +186,9 @@ model PaymentProof {
   order           Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
   paymentMethodId String?
   paymentMethod   PaymentMethod?    @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+  paymentMethodCode String?
+  paymentScheme     String?
+  amountIdr         Int?
   reviewedById    String?           @db.Uuid
   reviewedBy      User?             @relation("ProofReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   storagePath     String

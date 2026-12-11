@@ -13,7 +13,7 @@ export function resolveUserRole(
 export function sanitizeInternalPath(nextPath?: string | null): string | null {
   if (!nextPath) return null;
   const trimmed = nextPath.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || /[\\\x00-\x1f\x7f]/.test(trimmed)) {
     return null;
   }
   return trimmed;
@@ -21,7 +21,8 @@ export function sanitizeInternalPath(nextPath?: string | null): string | null {
 
 export function getPostLoginPath(role: AppRole, nextPath?: string | null): string {
   const safeNext = sanitizeInternalPath(nextPath);
-  if (safeNext) {
+  const pathname = safeNext ? new URL(safeNext, "http://localhost").pathname : null;
+  if (safeNext && pathname !== "/login" && pathname !== "/login/") {
     if (safeNext.startsWith("/admin") && role !== "ADMIN") {
       return "/dashboard";
     }

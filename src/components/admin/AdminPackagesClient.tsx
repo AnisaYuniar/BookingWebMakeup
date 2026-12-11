@@ -112,8 +112,8 @@ export function AdminPackagesClient({
         </p>
       ) : null}
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        <div className="space-y-3 lg:col-span-7">
+      <div className="grid gap-8 xl:grid-cols-12">
+        <div className="space-y-3 xl:col-span-7">
           {packages.map((pkg) => (
             <div
               key={pkg.id}
@@ -158,7 +158,7 @@ export function AdminPackagesClient({
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-3 border border-hairline bg-elevated p-5 lg:col-span-5"
+          className="space-y-3 border border-hairline bg-elevated p-5 xl:col-span-5"
         >
           <div className="flex items-center justify-between">
             <h2 className="font-mono text-xs uppercase tracking-[0.12em] text-ink">

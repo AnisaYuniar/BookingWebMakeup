@@ -138,6 +138,24 @@ export type Dictionary = {
     instagramLabel: string;
     emailLabel: string;
   };
+  findMePage: {
+    heading: string;
+    lead: string;
+    openStatus: string;
+    getDirections: string;
+    copyAddress: string;
+    copiedLabel: string;
+    byCarLabel: string;
+    byCarBody: string;
+    byCarPills: string[];
+    byTrainLabel: string;
+    byTrainBody: string;
+    byTrainPills: string[];
+    homeServiceLabel: string;
+    homeServiceBody: string;
+    homeServicePills: string[];
+    hoursStrip: string;
+  };
   bookShell: {
     heading: string;
     lead: string;
@@ -168,6 +186,15 @@ export type Dictionary = {
     signedInHeading: string;
     bookingsHeading: string;
     noBookings: string;
+    signInHeading: string;
+    registerHeading: string;
+    signInSubtitle: string;
+    registerSubtitle: string;
+    helloTitle: string;
+    helloBody: string;
+    welcomeTitle: string;
+    welcomeBody: string;
+    redirectingLabel: string;
   };
   notFound: {
     eyebrow: string;
@@ -217,7 +244,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       headlineLine2: "di jam pasti Anda.",
       subtext:
         "Paket harga tetap, durasi transparan, dan jadwal eksklusif satu sesi bersama Nicha.",
-      portraitCaption: "Bridal & Editorial Studio, Jakarta",
+      portraitCaption: "Bridal & Editorial Studio, Kediri",
     },
     lookbookSection: {
       heading: "Arsip Lookbook",
@@ -326,9 +353,30 @@ export const dictionaries: Record<Locale, Dictionary> = {
       instagramLabel: "Instagram",
       emailLabel: "Email",
     },
+    findMePage: {
+      heading: "COME FIND US",
+      lead: "Terletak tenang di kawasan Kedung Sentul, Bujel, Mojoroto, ruang rias kami dirancang terasa nyaman dan privat tanpa terburu-buru, dari sentuhan persiapan kulit pertama hingga potret terakhir.",
+      openStatus: "BUKA SETIAP HARI · 05:00 - 20:00 WIB",
+      getDirections: "PETUNJUK ARAH",
+      copyAddress: "SALIN ALAMAT",
+      copiedLabel: "ALAMAT TERSALIN",
+      byCarLabel: "KENDARAAN PRIBADI",
+      byCarBody:
+        "Sekitar 10 menit dari Alun-Alun Kota Kediri melalui Jembatan Brawijaya menuju arah Mojoroto. Area parkir mobil dan motor tersedia di depan studio.",
+      byCarPills: ["ALUN-ALUN KEDIRI · 10 MNT", "JEMBATAN BRAWIJAYA · 7 MNT"],
+      byTrainLabel: "DARI STASIUN",
+      byTrainBody:
+        "Akses mudah sekitar 12 menit berkendara atau ojek online langsung dari Stasiun Kediri menuju Kelurahan Bujel, Mojoroto.",
+      byTrainPills: ["STASIUN KEDIRI · 12 MNT"],
+      homeServiceLabel: "HOME SERVICE",
+      homeServiceBody:
+        "Tersedia layanan datang langsung ke rumah atau hotel di area Kota dan Kabupaten Kediri, termasuk jadwal subuh mulai pukul 05:00 WIB.",
+      homeServicePills: ["KOTA & KAB. KEDIRI", "SLOT SUBUH 05:00 WIB"],
+      hoursStrip: "SEN - MIN 05:00 - 20:00 WIB",
+    },
     bookShell: {
-      heading: "Pembuatan Jadwal & Status Tiket",
-      lead: "Lengkapi detail jadwal sesi Anda dari paket terpilih untuk menerbitkan kode tiket, lalu pantau status verifikasinya langsung di bagian bawah halaman.",
+      heading: "Pilih Jadwal",
+      lead: "Periksa paket, pilih tanggal, jam, dan lokasi, lalu lengkapi data pemesan. Tiket dibuat saat Anda lanjut ke pembayaran.",
       cartSummaryHeading: "Paket di Keranjang",
       noItemsBody: "Tambahkan minimal satu paket rias atau Add-on sebelum mengunci jadwal.",
       phaseNotice: "Setiap jadwal mendapatkan kode tiket unik NCHA untuk verifikasi pembayaran dan riwayat sesi.",
@@ -356,6 +404,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
       signedInHeading: "Sesi Klien Aktif",
       bookingsHeading: "Tiket Reservasi Anda",
       noBookings: "Belum ada tiket tercatat di sesi ini. Buat jadwal baru di halaman Reserve.",
+      signInHeading: "Masuk ke Make Up by Nicha",
+      registerHeading: "Buat Akun Baru",
+      signInSubtitle: "Gunakan email dan kata sandi akun Anda",
+      registerSubtitle: "Lengkapi data diri untuk membuat akun klien",
+      helloTitle: "Halo, Sahabat!",
+      helloBody: "Daftarkan detail diri Anda dan mulai atur jadwal riasan eksklusif bersama Nicha.",
+      welcomeTitle: "Selamat Datang Kembali!",
+      welcomeBody: "Untuk tetap terhubung dengan jadwal dan tiket Anda, silakan masuk dengan akun Anda.",
+      redirectingLabel: "Mengarahkan ke panel Anda...",
     },
     notFound: {
       eyebrow: "HALAMAN TIDAK DITEMUKAN",
@@ -403,7 +460,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       headlineLine2: "around your hour.",
       subtext:
         "Fixed package rates, clear session durations, and single-date slot locking directly with Nicha.",
-      portraitCaption: "Bridal & Editorial Studio, Jakarta",
+      portraitCaption: "Bridal & Editorial Studio, Kediri",
     },
     lookbookSection: {
       heading: "Lookbook Archive",
@@ -512,9 +569,30 @@ export const dictionaries: Record<Locale, Dictionary> = {
       instagramLabel: "Instagram",
       emailLabel: "Email",
     },
+    findMePage: {
+      heading: "COME FIND US",
+      lead: "Tucked quietly in Kedung Sentul, Bujel, Mojoroto, our private studio is crafted to feel calm and personal without rush, from your first minute of skin prep through the final photograph.",
+      openStatus: "OPEN DAILY · 05:00 - 20:00 WIB",
+      getDirections: "GET DIRECTIONS",
+      copyAddress: "COPY ADDRESS",
+      copiedLabel: "ADDRESS COPIED",
+      byCarLabel: "BY CAR / MOTOR",
+      byCarBody:
+        "Around 10 minutes from Alun-Alun Kota Kediri across Jembatan Brawijaya toward Mojoroto. Convenient parking is available right by the studio.",
+      byCarPills: ["ALUN-ALUN KEDIRI · 10 MIN", "JEMBATAN BRAWIJAYA · 7 MIN"],
+      byTrainLabel: "BY TRAIN",
+      byTrainBody:
+        "About a 12 minute drive or ride-hailing trip directly from Stasiun Kediri to Bujel, Mojoroto.",
+      byTrainPills: ["STASIUN KEDIRI · 12 MIN"],
+      homeServiceLabel: "HOME SERVICE",
+      homeServiceBody:
+        "On-location appointments across Kota and Kabupaten Kediri, including early morning call times from 05:00 WIB for graduation and engagement dates.",
+      homeServicePills: ["GREATER KEDIRI", "EARLY CALL 05:00 WIB"],
+      hoursStrip: "MON - SUN 05:00 - 20:00 WIB",
+    },
     bookShell: {
-      heading: "Schedule Booking & Ticket Status",
-      lead: "Complete your session schedule below to issue your booking ticket code, then monitor payment verification status directly on this page.",
+      heading: "Choose a Schedule",
+      lead: "Review your packages, choose a date, time, and location, then enter your details. Your ticket is created when you continue to payment.",
       cartSummaryHeading: "Selected Packages",
       noItemsBody: "Add at least one makeup package or add-on before confirming your schedule.",
       phaseNotice: "Each booking issues a unique NCHA ticket code linked to studio verification.",
@@ -542,6 +620,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
       signedInHeading: "Active Client Session",
       bookingsHeading: "Your Reservation Tickets",
       noBookings: "No tickets found in this session yet. Schedule your session on Reserve.",
+      signInHeading: "Sign in to Make Up by Nicha",
+      registerHeading: "Create Account",
+      signInSubtitle: "Use your registered email and password",
+      registerSubtitle: "Enter your details to create a client account",
+      helloTitle: "Hello Friend!",
+      helloBody: "Enter your personal details and start scheduling calm makeup sessions with Nicha.",
+      welcomeTitle: "Welcome Back!",
+      welcomeBody: "To keep connected with your bookings and tickets, please sign in with your personal info.",
+      redirectingLabel: "Redirecting to your panel...",
     },
     notFound: {
       eyebrow: "PAGE NOT FOUND",

@@ -107,8 +107,8 @@ export function AdminScheduleClient({
         </p>
       ) : null}
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        <section className="border border-hairline bg-elevated p-5 lg:col-span-7">
+      <div className="grid gap-8 xl:grid-cols-12">
+        <section className="border border-hairline bg-elevated p-5 xl:col-span-7">
           <h2 className="font-mono text-xs uppercase tracking-[0.12em] text-ink">
             Jadwal Mingguan (Mendukung Slot Subuh)
           </h2>
@@ -134,6 +134,7 @@ export function AdminScheduleClient({
                 <div className="flex items-center gap-2 font-mono text-xs">
                   <input
                     type="time"
+                    aria-label={`Jam buka ${DAY_NAMES[row.dayOfWeek] ?? `Hari ${row.dayOfWeek}`}`}
                     value={row.openTime}
                     disabled={!row.isOpen}
                     onChange={(e) =>
@@ -144,6 +145,7 @@ export function AdminScheduleClient({
                   <span className="text-muted">-</span>
                   <input
                     type="time"
+                    aria-label={`Jam tutup ${DAY_NAMES[row.dayOfWeek] ?? `Hari ${row.dayOfWeek}`}`}
                     value={row.closeTime}
                     disabled={!row.isOpen}
                     onChange={(e) =>
@@ -166,7 +168,7 @@ export function AdminScheduleClient({
           </div>
         </section>
 
-        <section className="space-y-5 lg:col-span-5">
+        <section className="space-y-5 xl:col-span-5">
           <form
             onSubmit={handleCreateBlock}
             className="space-y-3 border border-hairline bg-elevated p-5"
@@ -176,10 +178,14 @@ export function AdminScheduleClient({
             </h2>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase text-muted">
+              <label
+                htmlFor="block-start-at"
+                className="block font-mono text-[11px] uppercase text-muted"
+              >
                 Mulai
               </label>
               <input
+                id="block-start-at"
                 type="datetime-local"
                 required
                 value={startAt}
@@ -189,10 +195,14 @@ export function AdminScheduleClient({
             </div>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase text-muted">
+              <label
+                htmlFor="block-end-at"
+                className="block font-mono text-[11px] uppercase text-muted"
+              >
                 Selesai
               </label>
               <input
+                id="block-end-at"
                 type="datetime-local"
                 required
                 value={endAt}
@@ -202,10 +212,14 @@ export function AdminScheduleClient({
             </div>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase text-muted">
+              <label
+                htmlFor="block-reason"
+                className="block font-mono text-[11px] uppercase text-muted"
+              >
                 Alasan
               </label>
               <input
+                id="block-reason"
                 type="text"
                 required
                 value={reason}

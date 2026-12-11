@@ -2,6 +2,12 @@ import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { parsePaymentMeta } from "@/lib/booking/payment-scheme";
+import { claimGuestTicketIfVerified } from "@/lib/booking/claim-guest-ticket";
+import {
+  servicePackages,
+  type PackageCategory,
+  type ServicePackageData,
+} from "@/data/packages";
 import {
   UserDashboardClient,
   type UserOrderView,
@@ -21,15 +27,19 @@ export default async function DashboardPage() {
 
   let orders: UserOrderView[] = [];
   let paymentMethods: PaymentMethodInfo[] = [];
+  let catalogPackages: ServicePackageData[] = servicePackages;
 
   if (supabaseAdmin) {
     // Claim guest orders placed with the same verified email
-    if (ctx.user.email_confirmed_at && ctx.profile.email) {
-      await supabaseAdmin
+    if (ctx.user.email_confirmed_at && ctx.user.email) {
+      const { data: candidates } = await supabaseAdmin
         .from("Order")
-        .update({ userId: ctx.user.id, updatedAt: new Date().toISOString() })
+        .select("id, trackingCode, customerEmail, userId")
         .is("userId", null)
-        .ilike("customerEmail", ctx.profile.email);
+        .ilike("customerEmail", ctx.user.email);
+      await Promise.all((candidates ?? [])
+        .filter((order) => order.customerEmail.toLowerCase() === ctx.user.email!.toLowerCase())
+        .map((order) => claimGuestTicketIfVerified(supabaseAdmin, order, ctx)));
     }
 
     const [{ data: orderRows }, { data: pkgRows }, { data: pmRows }] = await Promise.all([
@@ -40,7 +50,10 @@ export default async function DashboardPage() {
         .order("createdAt", { ascending: false }),
       supabaseAdmin
         .from("ServicePackage")
-        .select("id, nameId, nameEn"),
+        .select(
+          "id, slug, category, nameId, nameEn, descriptionId, descriptionEn, priceIdr, durationMinutes, bufferMinutes, imageUrl, sortOrder, isActive",
+        )
+        .order("sortOrder", { ascending: true }),
       supabaseAdmin
         .from("PaymentMethod")
         .select("id, code, nameId, nameEn, bankName, accountNumber, accountHolder, instructionsId, instructionsEn")
@@ -49,6 +62,55 @@ export default async function DashboardPage() {
     ]);
 
     paymentMethods = (pmRows ?? []) as PaymentMethodInfo[];
+    const staticPkgById = new Map(servicePackages.map((p) => [p.id, p]));
+    const staticPkgBySlug = new Map(servicePackages.map((p) => [p.slug, p]));
+
+    if (pkgRows && pkgRows.length > 0) {
+      const mapped = pkgRows
+        .filter((row) => row.isActive !== false)
+        .map((row): ServicePackageData => {
+          const fallback =
+            staticPkgById.get(row.id) ?? staticPkgBySlug.get(row.slug);
+          const category = (
+            row.category === "REGULAR" ||
+            row.category === "SPECIAL_OCCASION" ||
+            row.category === "ADD_ON"
+              ? row.category
+              : fallback?.category ?? "REGULAR"
+          ) as PackageCategory;
+
+          return {
+            id: row.id,
+            slug: row.slug || fallback?.slug || row.id,
+            category,
+            nameId: row.nameId || fallback?.nameId || row.id,
+            nameEn: row.nameEn || fallback?.nameEn || row.nameId || row.id,
+            descriptionId:
+              row.descriptionId || fallback?.descriptionId || "",
+            descriptionEn:
+              row.descriptionEn || fallback?.descriptionEn || "",
+            includesId: fallback?.includesId ?? [],
+            includesEn: fallback?.includesEn ?? [],
+            priceIdr: Number(row.priceIdr ?? fallback?.priceIdr ?? 0),
+            durationMinutes: Number(
+              row.durationMinutes ?? fallback?.durationMinutes ?? 60,
+            ),
+            bufferMinutes: Number(
+              row.bufferMinutes ?? fallback?.bufferMinutes ?? 15,
+            ),
+            imageUrl:
+              row.imageUrl || fallback?.imageUrl || "/images/GRADUATION.JPG",
+            isAddOn: category === "ADD_ON" || Boolean(fallback?.isAddOn),
+            sortOrder: Number(row.sortOrder ?? fallback?.sortOrder ?? 99),
+            isActive: true,
+            placeholder: false,
+          };
+        });
+      if (mapped.length > 0) {
+        catalogPackages = mapped;
+      }
+    }
+
     const pkgMap = new Map(
       (pkgRows ?? []).map((p) => [p.id, { nameId: p.nameId, nameEn: p.nameEn }]),
     );
@@ -142,6 +204,7 @@ export default async function DashboardPage() {
       profile={ctx.profile}
       orders={orders}
       paymentMethods={paymentMethods}
+      packages={catalogPackages}
     />
   );
 }

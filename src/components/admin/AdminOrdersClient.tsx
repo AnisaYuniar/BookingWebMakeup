@@ -29,6 +29,7 @@ export type AdminOrderRow = {
   slotEnd: string;
   totalAmountIdr: number;
   paymentScheme: PaymentScheme;
+  paymentMethodName: string;
   payableNowIdr: number;
   remainingIdr: number;
   skinNotes: string | null;
@@ -41,6 +42,9 @@ export type AdminOrderRow = {
   }[];
   proofs: {
     id: string;
+    paymentMethodName: string;
+    paymentScheme: PaymentScheme;
+    amountIdr: number;
     bankSenderName: string;
     referenceNumber: string | null;
     reviewStatus: string;
@@ -65,10 +69,16 @@ const STATUS_FILTERS = [
   "EXPIRED",
 ] as const;
 
-export function AdminOrdersClient({ orders }: { orders: AdminOrderRow[] }) {
+export function AdminOrdersClient({
+  orders,
+  initialQuery = "",
+}: {
+  orders: AdminOrderRow[];
+  initialQuery?: string;
+}) {
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [rejectNotes, setRejectNotes] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(
     null,
@@ -201,9 +211,7 @@ export function AdminOrdersClient({ orders }: { orders: AdminOrderRow[] }) {
             const waText = encodeURIComponent(
               `Halo ${order.customerName}, terkait reservasi Make Up by Nicha (${order.trackingCode}), status saat ini: ${order.status}.`,
             );
-            const canVerify =
-              order.status === "WAITING_VERIFICATION" ||
-              order.status === "PENDING_PAYMENT";
+            const canVerify = order.status === "WAITING_VERIFICATION" && latestProof?.reviewStatus === "PENDING";
 
             return (
               <article
@@ -220,8 +228,9 @@ export function AdminOrdersClient({ orders }: { orders: AdminOrderRow[] }) {
                         {order.status}
                       </span>
                       <span className="rounded-full border border-accent/40 bg-blush px-2.5 py-0.5 font-mono text-[10px] font-medium text-ink">
-                        {order.paymentScheme === "DP_50" ? "DP 50%" : "FULL 100%"}
+                        {order.status === "PENDING_PAYMENT" && order.proofs.length === 0 ? "Belum dipilih" : order.paymentScheme === "DP_50" ? "DP 50%" : "FULL 100%"}
                       </span>
+                      {order.proofs.length > 0 && <span className="rounded-full border border-hairline px-2.5 py-0.5 font-mono text-[10px] text-ink">{order.paymentMethodName}</span>}
                     </div>
                     <p className="mt-1 text-sm font-medium text-ink">
                       {order.customerName} &middot;{" "}
@@ -265,8 +274,8 @@ export function AdminOrdersClient({ orders }: { orders: AdminOrderRow[] }) {
                   </div>
                 </div>
 
-                <div className="mt-4 grid gap-5 lg:grid-cols-12">
-                  <div className="space-y-3 lg:col-span-5">
+                <div className="mt-4 grid gap-5 xl:grid-cols-12">
+                  <div className="space-y-3 xl:col-span-5">
                     <div>
                       <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
                         Paket
@@ -319,7 +328,7 @@ export function AdminOrdersClient({ orders }: { orders: AdminOrderRow[] }) {
                     ) : null}
                   </div>
 
-                  <div className="space-y-3 lg:col-span-7">
+                  <div className="space-y-3 xl:col-span-7">
                     <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
                       Bukti Pembayaran Terbaru
                     </p>
@@ -344,6 +353,9 @@ export function AdminOrdersClient({ orders }: { orders: AdminOrderRow[] }) {
                         <div className="min-w-0 flex-1 text-xs">
                           <p className="font-medium text-ink">
                             Pengirim: {latestProof.bankSenderName}
+                          </p>
+                          <p className="mt-1 font-mono text-[11px] text-ink">
+                            {latestProof.paymentMethodName} · {latestProof.paymentScheme === "DP_50" ? "DP 50%" : "FULL 100%"} · {formatIdr(latestProof.amountIdr)}
                           </p>
                           {latestProof.referenceNumber ? (
                             <p className="font-mono text-[11px] text-muted">

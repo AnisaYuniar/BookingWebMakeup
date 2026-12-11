@@ -46,6 +46,8 @@ export function PackagesCatalogClient() {
     isModalOpen: false,
     pointerDown: false,
     lastY: 0,
+    lastPointerTime: 0,
+    dragVelocity: 0,
     didDrag: false,
   });
 
@@ -94,7 +96,7 @@ export function PackagesCatalogClient() {
     });
   }, []);
 
-  // Desktop limitless vertical modulo scroll loop (wheel + drag + smooth inertia)
+  // Desktop limitless vertical modulo smooth scroll (time-normalized exponential damping + drag momentum + keyboard)
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -105,24 +107,76 @@ export function PackagesCatalogClient() {
     resizeObserver.observe(stage);
     window.addEventListener("resize", syncLayoutMetrics);
 
-    const onWheel = (event: WheelEvent) => {
-      const state = loopStateRef.current;
-      if (!state.isDesktopLoop || state.isModalOpen) return;
-      event.preventDefault();
-      state.targetScroll += event.deltaY * 1.05;
+    const normalizeWheelDelta = (event: WheelEvent) => {
+      let dy = event.deltaY;
+      if (event.deltaMode === 1) {
+        dy *= 32;
+      } else if (event.deltaMode === 2) {
+        dy *= (stage.clientHeight || window.innerHeight) * 0.85;
+      }
+      // Clamp extreme spikes from fast notched wheels for silky glide
+      return Math.max(-360, Math.min(360, dy));
     };
 
-    stage.addEventListener("wheel", onWheel, { passive: false });
+    const onWheel = (event: WheelEvent) => {
+      const state = loopStateRef.current;
+      if (window.location.pathname !== "/packages" || !state.isDesktopLoop || state.isModalOpen) return;
+      const target = event.target as HTMLElement | null;
+      if (!target || !stage.contains(target)) return;
+      if (target?.closest('[role="dialog"]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      state.targetScroll += normalizeWheelDelta(event) * 1.15;
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const state = loopStateRef.current;
+      if (window.location.pathname !== "/packages" || !state.isDesktopLoop || state.isModalOpen) return;
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        state.targetScroll += state.rowHeight;
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        state.targetScroll -= state.rowHeight;
+      } else if (event.key === "PageDown" || event.key === " ") {
+        event.preventDefault();
+        state.targetScroll += state.rowHeight * 2.5;
+      } else if (event.key === "PageUp") {
+        event.preventDefault();
+        state.targetScroll -= state.rowHeight * 2.5;
+      }
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    window.addEventListener("keydown", onKeyDown);
 
     let rafId = 0;
-    const tick = () => {
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
       const state = loopStateRef.current;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
       if (state.isDesktopLoop) {
+        // Apply residual drag momentum smoothly after pointer release
+        if (!state.pointerDown && Math.abs(state.dragVelocity) > 0.02) {
+          state.targetScroll += state.dragVelocity * dt * 60;
+          state.dragVelocity *= Math.exp(-5.5 * dt);
+        } else if (!state.pointerDown) {
+          state.dragVelocity = 0;
+        }
+
+        // Time-normalized Lenis-like exponential smoothing (consistent across 60Hz / 120Hz / 144Hz)
+        const smoothFactor = 1 - Math.exp(-6.8 * dt);
         const delta = state.targetScroll - state.currentScroll;
-        if (Math.abs(delta) < 0.3) {
+        if (Math.abs(delta) < 0.05) {
           state.currentScroll = state.targetScroll;
         } else {
-          state.currentScroll += delta * 0.14;
+          state.currentScroll += delta * smoothFactor;
         }
         const { rowHeight, totalHeight } = state;
 
@@ -132,7 +186,7 @@ export function PackagesCatalogClient() {
           const wrappedY =
             ((((rawY + rowHeight) % totalHeight) + totalHeight) % totalHeight) -
             rowHeight;
-          row.style.transform = `translate3d(0, ${wrappedY.toFixed(2)}px, 0)`;
+          row.style.transform = `translate3d(0, ${wrappedY.toFixed(3)}px, 0)`;
         });
       }
       rafId = window.requestAnimationFrame(tick);
@@ -143,7 +197,8 @@ export function PackagesCatalogClient() {
       window.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       window.removeEventListener("resize", syncLayoutMetrics);
-      stage.removeEventListener("wheel", onWheel);
+      window.removeEventListener("wheel", onWheel, true);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, [syncLayoutMetrics]);
 
@@ -190,23 +245,31 @@ export function PackagesCatalogClient() {
     if ((event.target as HTMLElement).closest("button, a")) return;
     state.pointerDown = true;
     state.lastY = event.clientY;
+    state.lastPointerTime = performance.now();
+    state.dragVelocity = 0;
     state.didDrag = false;
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const state = loopStateRef.current;
     if (!state.isDesktopLoop || !state.pointerDown) return;
+    const now = performance.now();
     const dy = event.clientY - state.lastY;
+    const dtMs = Math.max(8, now - state.lastPointerTime);
     if (Math.abs(dy) >= 4) {
       state.didDrag = true;
     }
-    state.targetScroll -= dy * 1.25;
+    const scrollDelta = -dy * 1.2;
+    state.targetScroll += scrollDelta;
+    state.dragVelocity = (scrollDelta / dtMs) * 16;
     state.lastY = event.clientY;
+    state.lastPointerTime = now;
   };
 
   const handlePointerUp = () => {
     const state = loopStateRef.current;
     state.pointerDown = false;
+    state.dragVelocity = Math.max(-42, Math.min(42, state.dragVelocity * 0.75));
     window.setTimeout(() => {
       state.didDrag = false;
     }, 50);

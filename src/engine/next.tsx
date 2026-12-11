@@ -91,6 +91,9 @@ export function Engine({ setup }: { setup?: () => void }) {
       clearRescue();
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("popstate", onPop);
+      mode.current = "idle";
+      clearCurtain();
+      startScroll();
     };
   }, [router]);
 

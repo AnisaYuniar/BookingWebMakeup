@@ -8,19 +8,18 @@ import { CartDrawerHost } from "@/components/cart/CartDrawerHost";
 import { FooterFinale } from "@/components/layout/FooterFinale";
 import { Motion } from "@/components/Motion";
 import { site } from "@/data/site";
+import { isStandaloneRoute } from "@/lib/standalone-route";
 
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isAdmin = pathname?.startsWith("/admin") ?? false;
-  const isLimitlessViewport =
-    pathname === "/packages" || (pathname?.startsWith("/packages/") ?? false);
+  const isStandalonePanel = isStandaloneRoute(pathname);
+  const hideFooter =
+    pathname === "/packages" ||
+    (pathname?.startsWith("/packages/") ?? false) ||
+    pathname === "/login";
 
-  if (isAdmin) {
-    return (
-      <main id="main" tabIndex={-1}>
-        {children}
-      </main>
-    );
+  if (isStandalonePanel) {
+    return <>{children}</>;
   }
 
   return (
@@ -61,7 +60,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       <main id="main" tabIndex={-1} className="pt-[var(--nav-height)]">
         {children}
       </main>
-      {isLimitlessViewport ? null : <FooterFinale />}
+      {hideFooter ? null : <FooterFinale />}
       <Motion />
     </>
   );

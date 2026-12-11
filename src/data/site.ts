@@ -8,10 +8,19 @@ export const site = {
   instagramHandle: "@makeup.bynicha",
   whatsappDisplay: "0858-8000-1993",
   whatsappHref: "https://wa.me/6285880001993",
+  fullAddress:
+    "Kedung Sentul RT 1 RW 4, Bujel, Kec. Mojoroto, Kota Kediri, Jawa Timur 64119",
+  addressLines: [
+    "Kedung Sentul RT 1 RW 4, Bujel,",
+    "Kec. Mojoroto, Kota Kediri,",
+    "Jawa Timur 64119",
+  ] as const,
+  googleMapsHref:
+    "https://www.google.com/maps/search/?api=1&query=Kedung+Sentul+RT+1+RW+4+Bujel+Mojoroto+Kota+Kediri+Jawa+Timur+64119",
   location: {
-    id: "Kemang, Jakarta Selatan (By Appointment)",
-    en: "Kemang, South Jakarta (By Appointment)",
-    placeholder: true,
+    id: "Kedung Sentul RT 1 RW 4, Bujel, Mojoroto, Kota Kediri",
+    en: "Kedung Sentul RT 1 RW 4, Bujel, Mojoroto, Kediri, East Java",
+    placeholder: false,
   },
   hours: {
     id: "Setiap hari, 05:00 - 20:00 WIB (slot subuh tersedia)",

@@ -2,11 +2,9 @@
 
 import React, { useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
-import { ArrowUpRight } from "@phosphor-icons/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { prefersReducedMotion } from "@/engine";
-import { site } from "@/data/site";
 import { useLocale } from "@/lib/i18n/context";
 
 if (typeof window !== "undefined") {
@@ -124,30 +122,6 @@ export function AboutClient() {
     return () => ctx.revert();
   }, [quoteWords]);
 
-  const reachLinks = [
-    {
-      id: "whatsapp",
-      label: about.whatsappLabel,
-      value: site.whatsappDisplay,
-      href: site.whatsappHref,
-      external: true,
-    },
-    {
-      id: "instagram",
-      label: about.instagramLabel,
-      value: site.instagramHandle,
-      href: site.instagram,
-      external: true,
-    },
-    {
-      id: "email",
-      label: about.emailLabel,
-      value: site.email,
-      href: `mailto:${site.email}`,
-      external: false,
-    },
-  ] as const;
-
   return (
     <article
       ref={rootRef}
@@ -252,49 +226,6 @@ export function AboutClient() {
             <span aria-hidden="true" className="h-px w-8 bg-accent" />
             <span>{spot.artistName}</span>
           </div>
-        </div>
-      </section>
-
-      {/* ACT 4: Minimalist "Reach Me" Contact Section (Strictly 3 Direct Links) */}
-      <section
-        data-testid="artist-reach-me"
-        aria-labelledby="reach-me-heading"
-        style={{ backgroundColor: "var(--faq-section-bg)" }}
-        className="relative z-20 border-t border-hairline"
-      >
-        <div className="shell-editorial py-20 md:py-28 lg:py-36">
-          <h2
-            id="reach-me-heading"
-            className="font-serif text-[clamp(3rem,1.4rem+6vw,6.8rem)] font-normal italic leading-[0.9] tracking-[-0.03em] text-accent"
-          >
-            {about.reachMeHeading}
-          </h2>
-
-          <ul className="mt-10 divide-y divide-hairline border-y border-hairline lg:ml-auto lg:mt-6 lg:w-[56%]">
-            {reachLinks.map((item) => (
-              <li key={item.id}>
-                <a
-                  href={item.href}
-                  target={item.external ? "_blank" : undefined}
-                  rel={item.external ? "noopener noreferrer" : undefined}
-                  className="group flex min-h-[76px] flex-wrap items-center justify-between gap-4 py-5 transition-colors duration-200 hover:text-accent sm:py-6"
-                >
-                  <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted transition-colors group-hover:text-accent">
-                    {item.label}
-                  </span>
-
-                  <span className="inline-flex items-center gap-3 font-serif text-[clamp(1.25rem,1rem+1vw,2rem)] font-normal tracking-[-0.015em] text-ink transition-colors group-hover:text-accent">
-                    <span>{item.value}</span>
-                    <ArrowUpRight
-                      size={20}
-                      aria-hidden="true"
-                      className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                    />
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
     </article>

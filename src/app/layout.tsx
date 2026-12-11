@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 import { LocaleProvider } from "@/lib/i18n/context";
 import { CartProvider } from "@/lib/cart/cart-store";
+import { AuthProvider } from "@/lib/auth/auth-context";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { site } from "@/data/site";
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
     template: `%s | ${site.name}`,
   },
   description:
-    "Atelier makeup artist profesional di Jakarta dengan harga paket tetap, estimasi durasi transparan, lookbook editorial, dan sistem kunci jadwal satu sesi.",
+    "Atelier makeup artist profesional di Kediri dengan harga paket tetap, estimasi durasi transparan, lookbook editorial, dan sistem kunci jadwal satu sesi.",
   alternates: { canonical: "./" },
   openGraph: {
     type: "website",
@@ -56,7 +57,10 @@ const jsonLd = {
   sameAs: [site.instagram],
   address: {
     "@type": "PostalAddress",
-    addressLocality: "Jakarta Selatan",
+    streetAddress: "Kedung Sentul RT 1 RW 4, Bujel, Kec. Mojoroto",
+    addressLocality: "Kota Kediri",
+    addressRegion: "Jawa Timur",
+    postalCode: "64119",
     addressCountry: "ID",
   },
   priceRange: "$$",
@@ -82,9 +86,11 @@ export default function RootLayout({
 
         <ThemeProvider>
           <LocaleProvider>
-            <CartProvider>
-              <SiteChrome>{children}</SiteChrome>
-            </CartProvider>
+            <AuthProvider>
+              <CartProvider>
+                <SiteChrome>{children}</SiteChrome>
+              </CartProvider>
+            </AuthProvider>
           </LocaleProvider>
         </ThemeProvider>
 

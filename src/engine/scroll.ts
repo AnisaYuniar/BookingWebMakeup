@@ -2,6 +2,7 @@ import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { prefersReducedMotion } from "./env";
+import { isStandaloneRoute } from "@/lib/standalone-route";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -33,6 +34,7 @@ export function initScroll() {
     wheelMultiplier: 1,
     touchMultiplier: 1.2,
     anchors: true,
+    virtualScroll: () => !isStandaloneRoute(window.location.pathname),
   });
 
   lenis.on("scroll", (l: Lenis) => {

@@ -27,6 +27,10 @@ export async function getAuthContext(): Promise<AuthContext | null> {
     error,
   } = await supabase.auth.getUser();
 
+  if (error && (!error.status || error.status >= 500 || error.status === 429)) {
+    throw error;
+  }
+
   if (error || !user) {
     return null;
   }

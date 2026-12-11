@@ -1,6 +1,6 @@
 # BookingWebMakeup
 
-Web app pemesanan jasa makeup profesional untuk **Make Up by Nicha** berbasis `Next.js 16` App Router, `React 19`, `Tailwind CSS v4`, `GSAP` + `Lenis` + `Three.js`, `Prisma`, dan `Supabase`. Mencakup storefront editorial multi-halaman (`Home`, `Gallery` 2D parallax, `Artist` 4 babak + `Reach Me`, `Packages` limitless scroll, `Reserve` & pelacakan tiket `#track`, `My Bookings`), **User Dashboard** (`/dashboard`), serta **Admin Console** (`/admin/*`) berbasis RBAC.
+Web app pemesanan jasa makeup profesional untuk **Make Up by Nicha** berbasis `Next.js 16` App Router, `React 19`, `Tailwind CSS v4`, `GSAP` + `Lenis` + `Three.js`, `Prisma`, dan `Supabase`. Mencakup storefront editorial multi-halaman (`Home`, `Gallery` 2D parallax, `Artist` 4 babak + `Reach Me`, `Packages` limitless scroll), alur reservasi bergaya panel di `/book` (keranjang → jadwal → pembayaran → pelacakan tiket), **User Dashboard** (`/dashboard`), serta **Admin Console** (`/admin/*`) berbasis RBAC.
 
 ## Dokumentasi Proyek
 
@@ -109,7 +109,7 @@ node scripts/seed-panels.mjs
 ```
 
 > [!NOTE]
-> Untuk menerapkan constraint PostgreSQL anti *double-booking* (`btree_gist` exclusion constraint) dan trigger sinkronisasi `auth.users` ke `public."User"`, jalankan juga file SQL `prisma/sql/0000_init_schema.sql` dan `prisma/sql/0001_slot_hold_exclusion.sql` di Supabase SQL Editor.
+> Untuk menerapkan constraint PostgreSQL anti *double-booking* (`btree_gist` exclusion constraint), trigger sinkronisasi `auth.users` ke `public."User"`, dan kolom pilihan pembayaran pada bukti, jalankan file SQL `prisma/sql/0000_init_schema.sql`, `prisma/sql/0001_slot_hold_exclusion.sql`, lalu `prisma/sql/0002_payment_proof_selection.sql` di Supabase SQL Editor. Pada database yang sudah ada, jalankan file `0002` sebelum mengaktifkan alur upload bukti baru.
 
 ### 5. Generate Route Types & Jalankan Server Next.js
 
@@ -131,9 +131,9 @@ npx playwright install chromium
 
 ## Struktur Repositori
 
-- `src/app/`: Entry point rute `Next.js` App Router (`/`, `/lookbook`, `/lookbook/[slug]`, `/packages`, `/about`, `/book`, `/track`, `/track/[code]`, `/login`, `/dashboard`, `/admin/*`), API routes (`/api/bookings`, `/api/bookings/track`, `/api/bookings/proof`, `/api/slots`), Server Actions (`actions/`), metadata SEO (`sitemap.ts`, `robots.ts`, `opengraph-image.tsx`, `icon.svg`), font lokal (`fonts.ts`), dan token responsif (`globals.css`).
+- `src/app/`: Entry point rute `Next.js` App Router (`/`, `/lookbook`, `/lookbook/[slug]`, `/packages`, `/about`, `/book` untuk jadwal, `/track` dan `/track/[code]` untuk pelacakan, `/guest/payment/[code]` untuk pembayaran tamu, `/dashboard/payment/[code]` untuk pembayaran akun, `/login`, `/dashboard`, `/admin/*`), API routes (`/api/bookings`, `/api/bookings/track`, `/api/bookings/proof`, `/api/slots`), Server Actions (`actions/`), metadata SEO (`sitemap.ts`, `robots.ts`, `opengraph-image.tsx`, `icon.svg`), font lokal (`fonts.ts`), dan token responsif (`globals.css`).
 - `src/proxy.ts`: Proteksi rute berbasis role (`CLIENT` / `ADMIN`) untuk `/dashboard` dan `/admin/*`.
-- `src/components/`: Komponen UI terstruktur di bawah `layout/` (`CornerNav`, `CornerUtilityPill`, `SiteChrome`, `FooterFinale`), `cart/` (`CartDrawer`, `CartDrawerHost`), `landing/` (`SplitHero`, `OurEthosBand`, `StyleShowcaseMenu`, `ArtistSpotlightCard`, `TestimonialsBand`, `FaqBand`), `motion/` (`SplitHeadline`, `SilkPigmentCanvas`), `pages/` (`LookbookCatalogClient`, `PackagesCatalogClient`, `AboutClient`, `BookShellClient`, `LoginClient`, `LookDetailClient`, `TrackShellClient`), `user/` (`UserDashboardClient`), dan `admin/` (`AdminShell`, `AdminOrdersClient`, `AdminPackagesClient`, `AdminLookbookClient`, `AdminScheduleClient`).
+- `src/components/`: Komponen UI terstruktur di bawah `layout/` (navigasi situs dan panel), `cart/` (keranjang), `booking/` (jadwal, ringkasan tiket, formulir pembayaran, dan layout guest), `landing/` (landing), `motion/` (animasi), `pages/` (halaman publik), `user/` (panel klien), dan `admin/` (panel admin).
 - `src/engine/` & `src/motion/`: Lifecycle motion engine `GSAP` + `Lenis` (`env.ts`, `scroll.ts`, `reveal.ts`, `loader.ts`, `interactions.ts`, `transition.ts`, `next.tsx`, `setup.ts`).
 - `src/data/`: Data konten bertipe statis (`site.ts`, `packages.ts`, `lookbook.ts`, `showcase.ts`, `testimonials.ts`, `faq.ts`).
 - `src/lib/`: Utilitas format (`format.ts`), logika & store keranjang `localStorage` (`cart/`), engine slot & tiket (`booking/`), autentikasi & RBAC (`auth/`), klien Supabase (`supabase/`), kamus bilingual `ID/EN` (`i18n/`), dan `ThemeProvider` (`theme/`).

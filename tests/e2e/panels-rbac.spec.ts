@@ -1,6 +1,9 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 
+// Sign-out invalidates other sessions for the same seeded account.
+test.describe.configure({ mode: "default" });
+
 test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
   test("CLIENT login -> /dashboard isolation -> blocked from /admin", async ({
     page,
@@ -18,6 +21,51 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
     await expect(page.getByText("NCHA-SEED03")).toBeVisible();
     await expect(page.getByText("NCHA-SEED09")).toBeVisible();
     await expect(page.getByText("NCHA-SEED08")).toHaveCount(0);
+
+    const sidebar = page.getByRole("navigation", { name: "Panel Klien" });
+    await expect(
+      sidebar.getByRole("link", { name: /Ringkasan & Progres/ }),
+    ).toHaveAttribute("aria-current", "page");
+
+    // Book button navigates to in-dashboard Package List with Cart Order & Subtotal
+    await page.getByTestId("dashboard-book-packages").click();
+    await expect(
+      page.getByRole("heading", { name: /Pilih Paket Makeup|Select Makeup Packages/i }),
+    ).toBeVisible();
+    const gradCard = page.getByTestId("dashboard-pkg-graduation");
+    await gradCard.getByRole("button", { name: /Tambah ke Cart Order|Add to Cart Order/i }).click();
+    await expect(page.getByTestId("dashboard-cart-subtotal")).toContainText(/275\.000/);
+    await expect(page.getByTestId("dashboard-cart-checkout")).toHaveAttribute("href", "/book#schedule");
+
+    await sidebar.getByRole("link", { name: /Booking Saya/ }).click();
+    await expect(
+      sidebar.getByRole("link", { name: /Booking Saya/ }),
+    ).toHaveAttribute("aria-current", "page");
+
+    await page.getByRole("button", { name: /Perlu Upload/ }).click();
+    const ticket = page.locator("article").filter({ has: page.locator('input[type="file"]') }).first();
+    const hasPayableBooking = await ticket.count() > 0;
+    if (hasPayableBooking) {
+      await expect(ticket.getByRole("img", { name: "QRIS Make Up by Nicha" })).toBeVisible();
+      await ticket.getByLabel(/Foto Bukti Transfer/).setInputFiles(
+        path.join(process.cwd(), "public", "images", "GRADUATION.JPG"),
+      );
+      await expect(ticket.getByRole("button", { name: "Kirim Bukti Transfer" })).toBeEnabled();
+    } else {
+      await expect(page.getByText("Belum ada pesanan pada kategori ini.")).toBeVisible();
+    }
+    await sidebar.getByRole("link", { name: /Riwayat/ }).click();
+    await expect(page.getByRole("heading", { name: "Riwayat Pesanan" })).toBeVisible();
+    await sidebar.getByRole("link", { name: "Rekening Pembayaran" }).click();
+    await expect(page.getByRole("heading", { name: "Rekening Pembayaran Resmi" })).toBeVisible();
+    await page.goBack();
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Booking Saya" })).toBeVisible();
+    await page.getByRole("button", { name: "Switch to English" }).click();
+    await expect(page.getByRole("heading", { name: "My Bookings" })).toBeVisible();
+    await page.getByRole("button", { name: "Toggle theme" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.getByRole("button", { name: "Ganti ke Bahasa Indonesia" }).click();
 
     await page.goto("/admin");
     await page.waitForURL("**/dashboard", { timeout: 15_000 });
@@ -40,13 +88,14 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
     await expect(
       page.getByRole("heading", { name: "Ringkasan Operasional Nicha" }),
     ).toBeVisible();
+    await expect(page.getByTestId("admin-schedule-calendar")).toBeVisible();
 
     await page.getByRole("link", { name: /Verifikasi Order|Orders/i }).click();
     await page.waitForURL("**/admin/orders");
     await expect(page.getByText("NCHA-SEED02")).toBeVisible();
     await expect(page.getByText("NCHA-SEED08")).toBeVisible();
 
-    await page.getByRole("link", { name: /Jadwal|Schedule/i }).click();
+    await page.getByRole("link", { name: /Jam & Blokir|Hours & Blocks|Jadwal|Schedule/i }).click();
     await page.waitForURL("**/admin/schedule");
     await expect(page.getByText("Cuti Acara Keluarga (Seed Demo)")).toBeVisible();
 
@@ -94,9 +143,9 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
     await expect(page.locator("#book-time option").first()).not.toHaveText(
       /Full Booked|Studio Tutup|Di Luar Rentang/,
     );
-    await page.getByRole("button", { name: /DP Minimal 50%|50% Deposit/i }).click();
     await page.locator("#book-references").setInputFiles(sampleImage);
-    await page.click('form button[type="submit"]');
+    await page.getByRole("button", { name: /Lanjut ke Pembayaran|Continue to Payment/i }).click();
+    await page.getByRole("button", { name: /DP 50%|50% Deposit/i }).click();
 
     const ticketHeading = page.locator("#track h3", { hasText: /^NCHA-/ });
     await expect(ticketHeading).toBeVisible({ timeout: 20_000 });
@@ -183,6 +232,7 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
   test("Mobile responsiveness (390x844 & 360x640): zero horizontal overflow on User & Admin panels", async ({
     page,
   }) => {
+    test.slow();
     const viewports = [
       { width: 390, height: 844 },
       { width: 360, height: 640 },
@@ -203,8 +253,21 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
       );
       expect(dashOverflow, `/dashboard overflow at ${vp.width}px`).toBeLessThanOrEqual(0);
 
+      const menu = page.getByRole("button", { name: /Buka menu|Open menu/i });
+      await menu.click();
+      const drawer = page.getByRole("dialog");
+      await expect(drawer).toBeVisible();
+      await expect(drawer.getByRole("button", { name: /Tutup menu|Close menu/i })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(drawer).toBeHidden();
+      await expect(menu).toBeFocused();
+      await menu.click();
+      await drawer.getByRole("link", { name: /Rekening Pembayaran|Payment Accounts/i }).click();
+      await expect(drawer).toBeHidden();
+      await expect(page.getByRole("heading", { name: /Rekening Pembayaran Resmi|Official Payment Accounts/i })).toBeVisible();
       // Sign out and check all Admin routes
-      await page.getByRole("button", { name: /Keluar|Sign Out/i }).click();
+      await menu.click();
+      await drawer.getByRole("button", { name: /^(Keluar|Sign Out)$/i }).click();
       await page.waitForURL("**/login", { timeout: 15_000 });
       await page.fill("#auth-email", "admin@makeupbynicha.com");
       await page.fill("#auth-password", "NichaAdmin123!");
@@ -219,15 +282,20 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
         "/admin/lookbook",
       ]) {
         await page.goto(route);
-        await page.waitForLoadState("networkidle");
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - window.innerWidth,
         );
         expect(overflow, `${route} overflow at ${vp.width}px`).toBeLessThanOrEqual(0);
       }
 
+      await menu.click();
+      await drawer.getByRole("link", { name: /Jam & Blokir|Hours & Blocks|Jadwal|Schedule/i }).click();
+      await page.waitForURL("**/admin/schedule");
+      await expect(drawer).toBeHidden();
+      await menu.click();
       // Sign out before next viewport iteration
-      await page.getByRole("button", { name: /Keluar|Sign Out/i }).click();
+      await drawer.getByRole("button", { name: /^(Keluar|Sign Out)$/i }).click();
       await page.waitForURL("**/login", { timeout: 15_000 });
     }
   });

@@ -258,6 +258,8 @@ html.lenis body {
   clip-path: inset(0% 0% 0% 0%);
 }
 
+/* Returning from a standalone panel remounts the public chrome after boot. */
+html.is-loaded #loader,
 html:not(.js) #loader,
 #loader[hidden] {
   display: none;

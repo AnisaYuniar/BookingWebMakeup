@@ -22,14 +22,25 @@ export async function proxy(request: NextRequest) {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesToSet) {
+      setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) =>
           request.cookies.set(name, value),
         );
+        const previousCookies = response.cookies.getAll();
+        const previousHeaders = new Headers(response.headers);
         response = NextResponse.next({ request });
+        previousHeaders.forEach((value, name) => {
+          if (name !== "set-cookie" && !name.startsWith("x-middleware-")) {
+            response.headers.set(name, value);
+          }
+        });
+        previousCookies.forEach((cookie) => response.cookies.set(cookie));
         cookiesToSet.forEach(({ name, value, options }) =>
           response.cookies.set(name, value, options),
         );
+        Object.entries(headers).forEach(([name, value]) => {
+          response.headers.set(name, value);
+        });
       },
     },
   });
@@ -60,6 +71,10 @@ export async function proxy(request: NextRequest) {
     response.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie.name, cookie.value, cookie);
     });
+    for (const name of ["cache-control", "expires", "pragma"]) {
+      const value = response.headers.get(name);
+      if (value) redirectResponse.headers.set(name, value);
+    }
     return redirectResponse;
   }
 
