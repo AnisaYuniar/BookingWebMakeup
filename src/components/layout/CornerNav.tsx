@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { List, Moon, Sun, X } from "@phosphor-icons/react";
 import { useTheme } from "@/lib/theme/ThemeProvider";
 import { useLocale } from "@/lib/i18n/context";
+import { useAuth } from "@/lib/auth/auth-context";
 
 type NavItem = {
   href: string;
@@ -31,23 +32,20 @@ const LEFT_NAV: NavItem[] = [
   },
 ];
 
-const RIGHT_NAV: NavItem[] = [
+const RIGHT_BASE_NAV: NavItem[] = [
   {
     href: "/packages",
     label: "PACKAGES",
     strokePath: "M3 7 C 20 10, 42 2, 74 6",
   },
   {
-    href: "/book",
-    label: "RESERVE",
-    strokePath: "M2 6 C 22 9, 52 2, 76 6",
-  },
-  {
-    href: "/login",
-    label: "MY BOOKINGS",
+    href: "/find-me",
+    label: "FIND ME",
     strokePath: "M2 8 Q 24 3, 50 7 T 78 5",
   },
 ];
+
+const AUTH_STROKE_PATH = "M2 6 C 22 9, 52 2, 76 6";
 
 function SonderNavLink({
   item,
@@ -63,7 +61,7 @@ function SonderNavLink({
       className={`group relative inline-flex shrink-0 flex-col items-center py-2 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors hover:text-ink ${active ? "font-semibold text-ink" : "font-medium text-ink/80"
         }`}
     >
-      <span>{item.label}</span>
+      <span className="max-w-[140px] truncate">{item.label}</span>
       <svg
         aria-hidden="true"
         viewBox="0 0 80 12"
@@ -89,6 +87,7 @@ export function CornerNav() {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const { locale, dict, toggleLocale } = useLocale();
+  const { user, displayName, accountHref } = useAuth();
   const [openPathname, setOpenPathname] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const mobileOpen = openPathname === pathname;
@@ -125,6 +124,16 @@ export function CornerNav() {
     href === "/"
       ? pathname === "/"
       : pathname === href || pathname.startsWith(`${href}/`);
+
+  const authNavItem: NavItem = {
+    href: accountHref,
+    label: user && displayName ? displayName : "RESERVE NOW",
+    strokePath: AUTH_STROKE_PATH,
+  };
+
+  const rightNav: NavItem[] = [...RIGHT_BASE_NAV, authNavItem];
+  const isAuthActive =
+    isCurrent("/login") || isCurrent("/dashboard") || isCurrent("/admin");
 
   const isHomeTop = pathname === "/" && !scrolled;
 
@@ -164,11 +173,15 @@ export function CornerNav() {
           </Link>
 
           <div className="grid grid-cols-3 items-center justify-items-center gap-2">
-            {RIGHT_NAV.map((item) => (
+            {rightNav.map((item) => (
               <SonderNavLink
-                key={item.href}
+                key={item.href + item.label}
                 item={item}
-                active={isCurrent(item.href)}
+                active={
+                  item.href === authNavItem.href
+                    ? isAuthActive
+                    : isCurrent(item.href)
+                }
               />
             ))}
           </div>
@@ -225,8 +238,11 @@ export function CornerNav() {
           </div>
 
           <nav aria-label="Mobile navigation" className="my-auto flex flex-col gap-5 py-8">
-            {[...LEFT_NAV, ...RIGHT_NAV].map((item) => {
-              const active = isCurrent(item.href);
+            {[...LEFT_NAV, ...rightNav].map((item) => {
+              const active =
+                item.href === authNavItem.href
+                  ? isAuthActive
+                  : isCurrent(item.href);
               return (
                 <Link
                   key={item.href + item.label}

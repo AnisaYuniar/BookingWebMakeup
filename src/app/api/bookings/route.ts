@@ -19,11 +19,9 @@ import {
   HOME_SERVICE_TRAVEL_BUFFER,
   isDateWithinBookingWindow,
 } from "@/lib/booking/slot-engine";
-import {
-  calculatePayableNow,
-  encodeSkinNotesWithPayment,
-} from "@/lib/booking/payment-scheme";
+import { calculatePayableNow, encodeSkinNotesWithPayment } from "@/lib/booking/payment-scheme";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { getAuthContext } from "@/lib/auth/session";
 
 const ALLOWED_IMAGE_MIME = new Set([
   "image/jpeg",
@@ -41,10 +39,9 @@ const createBookingSchema = z.object({
   serviceAddress: z.string().trim().optional(),
   eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startTime: z.string().regex(/^\d{2}:\d{2}$/),
-  paymentMethodCode: z.string().trim().default("QRIS_STUDIO"),
-  paymentScheme: z.enum(["DP_50", "FULL"]).default("FULL"),
+  paymentMethodCode: z.string().trim().optional(),
+  paymentScheme: z.enum(["DP_50", "FULL"]).optional(),
   skinNotes: z.string().trim().max(500).optional(),
-  userId: z.string().uuid().optional().nullable(),
   locale: z.enum(["id", "en"]).default("id"),
   items: z
     .array(
@@ -125,6 +122,16 @@ export async function POST(request: Request) {
   }
 
   const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    return NextResponse.json({ error: "Layanan reservasi sedang tidak tersedia. Silakan coba lagi." }, { status: 503 });
+  }
+  let authContext;
+  try {
+    authContext = await getAuthContext();
+  } catch {
+    return NextResponse.json({ error: "Layanan akun sedang tidak tersedia. Silakan coba lagi." }, { status: 503 });
+  }
+  const bookingAccount = authContext?.role === "CLIENT" ? authContext : null;
   let catalog = servicePackages.map((pkg) => ({
     id: pkg.id,
     slug: pkg.slug,
@@ -195,21 +202,22 @@ export async function POST(request: Request) {
     .update(accessToken)
     .digest("hex");
 
-  const payableNowIdr = calculatePayableNow(
-    summary.totalPriceIdr,
-    data.paymentScheme,
-  );
-  const encodedNotes = encodeSkinNotesWithPayment(
-    data.paymentScheme,
-    summary.totalPriceIdr,
-    data.skinNotes,
-  );
+  const payableNowIdr = data.paymentScheme
+    ? calculatePayableNow(summary.totalPriceIdr, data.paymentScheme)
+    : undefined;
+  const encodedNotes = data.paymentScheme
+    ? encodeSkinNotesWithPayment(data.paymentScheme, summary.totalPriceIdr, data.skinNotes)
+    : data.skinNotes || null;
 
-  const schemeLabel = data.paymentScheme === "DP_50" ? "DP 50%" : "Bayar Full 100%";
-  const initialNote =
-    data.locale === "id"
+  let initialNote = data.locale === "id"
+    ? "Jadwal dibuat dan slot ditahan selama dua jam. Menunggu pembayaran."
+    : "Schedule created with a two-hour slot hold. Awaiting payment.";
+  if (data.paymentScheme && payableNowIdr !== undefined) {
+    const schemeLabel = data.paymentScheme === "DP_50" ? "DP 50%" : "Bayar Full 100%";
+    initialNote = data.locale === "id"
       ? `Jadwal dibuat (${schemeLabel}, tagihan awal Rp ${payableNowIdr.toLocaleString("id-ID")}). Menunggu pembayaran.`
       : `Schedule created (${schemeLabel}, payable now IDR ${payableNowIdr.toLocaleString("en-US")}). Awaiting payment.`;
+  }
 
   const ticket: BookingTicket = {
     code,
@@ -222,7 +230,7 @@ export async function POST(request: Request) {
     startTime: data.startTime,
     totalDurationMinutes: totalBlocked,
     totalAmountIdr: summary.totalPriceIdr,
-    paymentMethodCode: data.paymentMethodCode,
+    paymentMethodCode: data.paymentMethodCode ?? "QRIS_STUDIO",
     paymentScheme: data.paymentScheme,
     payableNowIdr,
     skinNotes: data.skinNotes || undefined,
@@ -237,11 +245,8 @@ export async function POST(request: Request) {
       },
     ],
     createdAt,
+    expiresAt: expiresAt.toISOString(),
   };
-
-  if (!supabase) {
-    return NextResponse.json({ ticket, accessToken }, { status: 201 });
-  }
 
   try {
     await expireStaleHolds();
@@ -274,18 +279,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: pmRow } = await supabase
-      .from("PaymentMethod")
-      .select("id")
-      .eq("code", data.paymentMethodCode)
-      .maybeSingle();
+    const { data: pmRow } = data.paymentMethodCode
+      ? await supabase.from("PaymentMethod").select("id")
+        .eq("code", data.paymentMethodCode).maybeSingle()
+      : { data: null };
 
     const orderId = crypto.randomUUID();
     const { error: orderErr } = await supabase.from("Order").insert({
       id: orderId,
       trackingCode: code,
       accessTokenHash,
-      userId: data.userId ?? null,
+      userId: bookingAccount?.user.id ?? null,
       paymentMethodId: pmRow?.id ?? null,
       locale: data.locale,
       customerName: data.customerName,
@@ -309,7 +313,7 @@ export async function POST(request: Request) {
       );
     }
 
-    await supabase.from("OrderItem").insert(
+    const { error: itemsError } = await supabase.from("OrderItem").insert(
       lineItems.map((item) => ({
         id: crypto.randomUUID(),
         orderId,
@@ -319,6 +323,10 @@ export async function POST(request: Request) {
         unitDurationMinutes: item.unitDurationMinutes,
       })),
     );
+    if (itemsError) {
+      await supabase.from("Order").delete().eq("id", orderId);
+      return NextResponse.json({ error: "Gagal menyimpan paket reservasi." }, { status: 500 });
+    }
 
     const { error: holdErr } = await supabase.from("SlotHold").insert({
       id: crypto.randomUUID(),
@@ -329,16 +337,18 @@ export async function POST(request: Request) {
       expiresAt: expiresAt.toISOString(),
     });
 
-    if (holdErr && holdErr.code === "23P01") {
+    if (holdErr) {
       await supabase.from("Order").delete().eq("id", orderId);
       return NextResponse.json(
         {
           error:
-            data.locale === "id"
+            holdErr.code === "23P01" && data.locale === "id"
               ? "Jam tersebut sudah terisi oleh jadwal lain. Pilih jam berbeda."
-              : "That time slot overlaps an active reservation. Choose another hour.",
+              : holdErr.code === "23P01"
+                ? "That time slot overlaps an active reservation. Choose another hour."
+                : "Gagal menahan slot. Silakan coba lagi.",
         },
-        { status: 409 },
+        { status: holdErr.code === "23P01" ? 409 : 500 },
       );
     }
 
@@ -373,7 +383,7 @@ export async function POST(request: Request) {
     await supabase.from("OrderStatusHistory").insert({
       id: crypto.randomUUID(),
       orderId,
-      changedById: data.userId ?? null,
+      changedById: bookingAccount?.user.id ?? null,
       fromStatus: null,
       toStatus: "PENDING_PAYMENT",
       note: initialNote,
@@ -387,5 +397,8 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ ticket, accessToken }, { status: 201 });
+  const checkout = bookingAccount
+    ? { mode: "ACCOUNT" as const, href: `/dashboard/payment/${encodeURIComponent(code)}` }
+    : { mode: "GUEST" as const, href: `/guest/payment/${encodeURIComponent(code)}?token=${encodeURIComponent(accessToken)}` };
+  return NextResponse.json({ ticket, checkout, ...(bookingAccount ? {} : { accessToken }) }, { status: 201 });
 }

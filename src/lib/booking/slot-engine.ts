@@ -185,8 +185,13 @@ export async function expireStaleHolds(): Promise<void> {
 
   if (!staleHolds || staleHolds.length === 0) return;
 
-  const holdIds = staleHolds.map((h) => h.id);
-  const orderIds = staleHolds.map((h) => h.orderId);
+  const { data: expirableOrders } = await supabase.from("Order")
+    .select("id")
+    .in("id", staleHolds.map((hold) => hold.orderId))
+    .in("status", ["PENDING_PAYMENT", "PAYMENT_REJECTED"]);
+  const orderIds = (expirableOrders ?? []).map((order) => order.id);
+  if (orderIds.length === 0) return;
+  const holdIds = staleHolds.filter((hold) => orderIds.includes(hold.orderId)).map((hold) => hold.id);
 
   await supabase
     .from("SlotHold")

@@ -39,6 +39,7 @@ export type BookingTicket = {
   items: TicketLineItem[];
   timeline: TicketTimelineEntry[];
   createdAt: string;
+  expiresAt?: string;
 };
 
 export const BOOKINGS_STORAGE_KEY = "nicha-bookings";

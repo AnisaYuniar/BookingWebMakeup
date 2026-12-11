@@ -30,9 +30,9 @@ export const faqItems: FaqItemData[] = [
     questionId: "Apakah melayani Home Service atau hanya di studio?",
     questionEn: "Do you offer Home Service or Studio sessions only?",
     answerId:
-      "Keduanya tersedia. Anda dapat datang langsung ke Studio Make Up by Nicha di Jakarta Selatan atau memilih Home Service ke rumah maupun hotel area Jabodetabek. Sesi subuh mulai pukul 05:00 WIB tersedia untuk kebutuhan wisuda dan lamaran.",
+      "Keduanya tersedia. Anda dapat datang langsung ke Studio Make Up by Nicha di Kedung Sentul, Bujel, Mojoroto, Kota Kediri atau memilih Home Service ke rumah maupun hotel area Kota dan Kabupaten Kediri. Sesi subuh mulai pukul 05:00 WIB tersedia untuk kebutuhan wisuda dan lamaran.",
     answerEn:
-      "Both options are available. Visit Make Up by Nicha Studio in South Jakarta, or request Home Service directly to your residence or hotel across Jabodetabek. Early morning call times from 05:00 WIB are open for graduation and engagement dates.",
+      "Both options are available. Visit Make Up by Nicha Studio in Kedung Sentul, Bujel, Mojoroto, Kediri, or request Home Service directly to your residence or hotel across Greater Kediri. Early morning call times from 05:00 WIB are open for graduation and engagement dates.",
   },
   {
     id: "faq-duration-group",

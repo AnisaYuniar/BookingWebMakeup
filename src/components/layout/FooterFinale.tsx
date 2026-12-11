@@ -72,6 +72,11 @@ export function FooterFinale() {
                       {dict.nav.about}
                     </Link>
                   </li>
+                  <li>
+                    <Link href="/find-me" className="nav-link-draw py-0.5">
+                      Find Me
+                    </Link>
+                  </li>
                 </ul>
               </div>
               <div className="space-y-1 text-xs text-muted">

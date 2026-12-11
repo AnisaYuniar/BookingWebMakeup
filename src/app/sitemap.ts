@@ -3,7 +3,7 @@ import { lookbookItems } from "@/data/lookbook";
 import { site } from "@/data/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseRoutes = ["/", "/lookbook", "/packages", "/about", "/book", "/login"].map(
+  const baseRoutes = ["/", "/lookbook", "/packages", "/about", "/find-me", "/book", "/login"].map(
     (route) => ({
       url: `${site.url}${route}`,
       lastModified: new Date("2026-12-01"),

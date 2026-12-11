@@ -22,7 +22,7 @@ export function getSupabaseAdmin(): SupabaseClient | null {
       fetch: (input, init) =>
         fetch(input, {
           ...init,
-          signal: init?.signal ?? AbortSignal.timeout(1200),
+          signal: init?.signal ?? AbortSignal.timeout(10_000),
         }),
     },
   });

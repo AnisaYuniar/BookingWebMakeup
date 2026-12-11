@@ -438,7 +438,7 @@ export function LookbookCatalogClient() {
     if (!activePackage) return;
     addPackage(activePackage.id, false);
     setActiveLookId(null);
-    router.push("/book");
+    router.push("/book#schedule");
   };
 
   const activeFilterDisplay =

@@ -7,21 +7,30 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminOrdersPage() {
+export default async function AdminOrdersPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ q?: string }>;
+}) {
+  const resolvedParams = searchParams ? await searchParams : {};
+  const initialQuery =
+    typeof resolvedParams.q === "string" ? resolvedParams.q : "";
   const supabase = getSupabaseAdmin();
   let orders: AdminOrderRow[] = [];
 
   if (supabase) {
-    const [{ data: orderRows }, { data: pkgRows }] = await Promise.all([
+    const [{ data: orderRows }, { data: pkgRows }, { data: methodRows }] = await Promise.all([
       supabase
         .from("Order")
         .select("*")
         .order("createdAt", { ascending: false })
         .limit(100),
       supabase.from("ServicePackage").select("id, nameId"),
+      supabase.from("PaymentMethod").select("id, nameId"),
     ]);
 
     const pkgMap = new Map((pkgRows ?? []).map((p) => [p.id, p.nameId]));
+    const methodMap = new Map((methodRows ?? []).map((method) => [method.id, method.nameId]));
     const orderIds = (orderRows ?? []).map((o) => o.id);
 
     if (orderIds.length > 0) {
@@ -77,6 +86,7 @@ export default async function AdminOrdersPage() {
           slotEnd: o.slotEnd,
           totalAmountIdr: o.totalAmountIdr,
           paymentScheme: paymentMeta.paymentScheme,
+          paymentMethodName: o.paymentMethodId ? methodMap.get(o.paymentMethodId) ?? "QRIS" : "QRIS",
           payableNowIdr: paymentMeta.payableNowIdr,
           remainingIdr: paymentMeta.remainingIdr,
           skinNotes: paymentMeta.cleanSkinNotes,
@@ -93,6 +103,9 @@ export default async function AdminOrdersPage() {
             .filter((p) => p.orderId === o.id)
             .map((p) => ({
               id: p.id,
+              paymentMethodName: p.paymentMethodId ? methodMap.get(p.paymentMethodId) ?? p.paymentMethodCode ?? "QRIS" : p.paymentMethodCode ?? "QRIS",
+              paymentScheme: p.paymentScheme ?? paymentMeta.paymentScheme,
+              amountIdr: p.amountIdr ?? paymentMeta.payableNowIdr,
               bankSenderName: p.bankSenderName,
               referenceNumber: p.referenceNumber,
               reviewStatus: p.reviewStatus,
@@ -111,5 +124,5 @@ export default async function AdminOrdersPage() {
     }
   }
 
-  return <AdminOrdersClient orders={orders} />;
+  return <AdminOrdersClient orders={orders} initialQuery={initialQuery} />;
 }

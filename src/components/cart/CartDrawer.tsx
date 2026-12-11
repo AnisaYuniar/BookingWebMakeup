@@ -196,7 +196,7 @@ export function CartDrawer() {
                 </div>
 
                 <Link
-                  href="/book"
+                  href="/book#schedule"
                   onClick={closeDrawer}
                   className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
                 >

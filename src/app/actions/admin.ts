@@ -46,6 +46,9 @@ export async function verifyPaymentAction(
   if (!order) {
     return { ok: false, message: "Order tidak ditemukan." };
   }
+  if (order.status !== "WAITING_VERIFICATION") {
+    return { ok: false, message: "Order tidak sedang menunggu verifikasi pembayaran." };
+  }
 
   const now = new Date().toISOString();
   const nextStatus = decision === "APPROVE" ? "VERIFIED_PAID" : "PAYMENT_REJECTED";
@@ -54,8 +57,26 @@ export async function verifyPaymentAction(
       ? adminNote || "Pembayaran terverifikasi oleh admin."
       : adminNote!;
 
+  if (decision === "REJECT") {
+    const retryDeadline = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+    const { error: holdError } = await supabase.from("SlotHold")
+      .update({ expiresAt: retryDeadline })
+      .eq("orderId", order.id)
+      .eq("lockState", "HELD");
+    if (holdError) {
+      return { ok: false, message: `Gagal memperpanjang slot: ${holdError.message}` };
+    }
+    const { error: deadlineError } = await supabase.from("Order")
+      .update({ expiresAt: retryDeadline })
+      .eq("id", order.id)
+      .eq("status", "WAITING_VERIFICATION");
+    if (deadlineError) {
+      return { ok: false, message: `Gagal memperpanjang tiket: ${deadlineError.message}` };
+    }
+  }
+
   if (proofId) {
-    await supabase
+    const { error: proofError } = await supabase
       .from("PaymentProof")
       .update({
         reviewStatus: decision === "APPROVE" ? "APPROVED" : "REJECTED",
@@ -63,7 +84,11 @@ export async function verifyPaymentAction(
         reviewedById: admin.user.id,
         reviewedAt: now,
       })
-      .eq("id", proofId);
+      .eq("id", proofId)
+      .eq("orderId", order.id);
+    if (proofError) {
+      return { ok: false, message: `Gagal memeriksa bukti: ${proofError.message}` };
+    }
   }
 
   const { error: orderErr } = await supabase

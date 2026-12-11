@@ -7,6 +7,7 @@ const ALL_ROUTES = [
   "/lookbook/dewy-silk-bridal",
   "/packages",
   "/about",
+  "/find-me",
   "/book",
   "/login",
 ];
@@ -28,9 +29,11 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
 
     for (const route of ALL_ROUTES) {
       await page.goto(route, { waitUntil: "domcontentloaded" });
-      await expect(page.locator("html")).toHaveClass(/is-loaded/, {
-        timeout: 4500,
-      });
+      if (route !== "/book") {
+        await expect(page.locator("html")).toHaveClass(/is-loaded/, { timeout: 4500 });
+      } else {
+        await expect(page.getByRole("list", { name: /Tahapan reservasi|Booking steps/i })).toBeVisible();
+      }
 
       const h1 = page.locator("h1");
       await expect(h1).toHaveCount(1);
@@ -52,7 +55,7 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
 
     // Separate contrast check at 390px mobile viewport on core pages
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const route of ["/", "/lookbook", "/packages"]) {
+    for (const route of ["/", "/lookbook", "/packages", "/login"]) {
       await page.goto(route, { waitUntil: "domcontentloaded" });
       await expect(page.locator("html")).toHaveClass(/is-loaded/, {
         timeout: 4500,
@@ -131,6 +134,7 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
         contentType: "application/json",
         body: JSON.stringify({
           accessToken: "test-token",
+          checkout: { mode: "guest", href: "/guest/payment/NCHA-774120?token=test-token" },
           ticket: {
             code: "NCHA-774120",
             customerName: "Alyssa Putri",
@@ -164,6 +168,17 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
         }),
       });
     });
+    await page.route("**/api/bookings/track*", route => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ ticket: {
+        code: "NCHA-774120", customerName: "Alyssa Putri", customerEmail: "alyssa@example.com",
+        customerPhone: "085880001993", serviceLocation: "STUDIO", eventDate: "2026-12-10",
+        startTime: "07:00", totalDurationMinutes: 170, totalAmountIdr: 550000,
+        paymentMethodCode: "QRIS_STUDIO", paymentScheme: "FULL", status: "PENDING_PAYMENT",
+        persistence: "database", items: [], timeline: [], createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 7200000).toISOString(),
+      } }),
+    }));
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/packages", { waitUntil: "domcontentloaded" });
@@ -204,22 +219,19 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
       .getByRole("dialog")
       .getByRole("link", { name: /Lanjut ke Reservasi/i })
       .click();
-    await page.waitForURL("**/book");
-    await expect(page.locator("h1")).toContainText("Pembuatan Jadwal");
+    await page.waitForURL("**/book#schedule");
+    await expect(page.locator("h1")).toContainText("Pilih Jadwal");
     await expect(page.getByText(/Graduation/i).first()).toBeVisible();
 
     await page.fill("#book-name", "Alyssa Putri");
     await page.fill("#book-phone", "085880001993");
     await page.fill("#book-email", "alyssa@example.com");
     await page
-      .getByRole("button", { name: /Buat Jadwal & Terbitkan Tiket/i })
+      .getByRole("button", { name: /Lanjut ke Pembayaran/i })
       .click();
 
-    const trackSection = page.locator("#track");
-    await expect(trackSection.getByText("Alyssa Putri")).toBeVisible({
-      timeout: 20_000,
-    });
-    await expect(trackSection.locator("h3", { hasText: /^NCHA-/ })).toBeVisible();
+    await page.waitForURL("**/guest/payment/NCHA-774120");
+    await expect(page.getByRole("region", { name: "Ringkasan tiket" })).toContainText("Alyssa Putri");
   });
 
   test("renders 7 hero mosaic photos, Our Ethos card, and interactive Style Menu hover", async ({
@@ -253,8 +265,8 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
       "ARTIST",
       "Nicha",
       "PACKAGES",
-      "RESERVE",
-      "MY BOOKINGS",
+      "FIND ME",
+      "RESERVE NOW",
     ]);
 
     const homeNavPath = primaryNav
@@ -332,20 +344,42 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     await expect(faqTriggers.nth(0)).toHaveAttribute("aria-expanded", "true");
     await expect(faqTriggers.nth(1)).toHaveAttribute("aria-expanded", "true");
 
-    // Navigate via MY BOOKINGS -> /login and verify active underline + Register tab toggle
+    // Navigate via RESERVE NOW -> /login and verify sliding dual-panel Sign In <-> Register + zero footer
     await page
       .getByRole("navigation", { name: "Primary navigation" })
-      .getByRole("link", { name: "MY BOOKINGS" })
+      .getByRole("link", { name: "RESERVE NOW" })
       .click();
     await page.waitForURL("**/login");
+    await expect(page.locator("header")).toHaveAttribute("data-nav-glass", "true");
+    await expect(page.locator("footer")).toHaveCount(0);
     await expect(
       page
         .getByRole("navigation", { name: "Primary navigation" })
-        .getByRole("link", { name: "MY BOOKINGS" })
+        .getByRole("link", { name: "RESERVE NOW" })
         .locator(".sonder-nav-stroke"),
     ).toHaveCSS("opacity", "1");
+
+    const loginCard = page.getByTestId("login-sliding-card");
+    await expect(loginCard).toHaveAttribute("data-auth-mode", "signin");
+    await expect(page.locator("#auth-full-name")).toHaveCount(0);
+
+    // Slide to Register mode
     await page.getByRole("tab", { name: /Daftar Akun|Register/i }).click();
+    await expect(loginCard).toHaveAttribute("data-auth-mode", "register");
     await expect(page.locator("#auth-full-name")).toBeVisible();
+    await expect(page.locator("#auth-phone")).toBeVisible();
+
+    const registerAxe = await new AxeBuilder({ page }).analyze();
+    expect(
+      registerAxe.violations.filter(
+        (v) => v.impact === "critical" || v.impact === "serious",
+      ),
+    ).toEqual([]);
+
+    // Slide cleanly back to Sign In mode
+    await page.getByRole("tab", { name: /Masuk|Sign In/i }).click();
+    await expect(loginCard).toHaveAttribute("data-auth-mode", "signin");
+    await expect(page.locator("#auth-full-name")).toHaveCount(0);
   });
 
   test("renders 11 parallax gallery portraits and interactive Velvet lightbox booking modal", async ({
@@ -405,8 +439,8 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     await cards.first().click();
     await expect(modal).toBeVisible();
     await modal.locator("[data-modal-book-cta]").click();
-    await page.waitForURL("**/book");
-    await expect(page.locator("h1")).toContainText(/Pembuatan Jadwal|Schedule/);
+    await page.waitForURL("**/book#schedule");
+    await expect(page.locator("h1")).toContainText(/Pilih Jadwal|Choose a Schedule/);
   });
 
   test("scales fluidly across 390px mobile, 768px tablet, 1440px laptop, and 1920px 24-inch monitors", async ({
@@ -467,9 +501,11 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     await page.setViewportSize({ width: 768, height: 1024 });
     for (const route of ["/", "/lookbook", "/packages", "/book"]) {
       await page.goto(route, { waitUntil: "domcontentloaded" });
-      await expect(page.locator("html")).toHaveClass(/is-loaded/, {
-        timeout: 4500,
-      });
+      if (route !== "/book") {
+        await expect(page.locator("html")).toHaveClass(/is-loaded/, { timeout: 4500 });
+      } else {
+        await expect(page.getByRole("list", { name: /Tahapan reservasi|Booking steps/i })).toBeVisible();
+      }
       const tabletOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       );
@@ -479,7 +515,7 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     }
   });
 
-  test("renders 4-act cinematic Artist page and minimalist 3-link Reach Me section", async ({
+  test("renders 3-act cinematic Artist page and Find Me location + Reach Me page", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
@@ -501,7 +537,7 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
       curtain.getByRole("heading", { name: /TENTANG ARTIS|ABOUT THE ARTIST/i }),
     ).toBeVisible();
 
-    // Act 3: Scroll-scrubbed word-by-word quote reaches sharp visibility
+    // Act 3: Scroll-scrubbed word-by-word quote reaches sharp visibility; Reach Me moved out of /about
     const quote = page.getByTestId("artist-scroll-quote");
     await quote.evaluate((el) =>
       el.scrollIntoView({ behavior: "instant", block: "center" }),
@@ -509,9 +545,31 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     await page.waitForTimeout(600);
     const wordCount = await quote.locator("[data-quote-word]").count();
     expect(wordCount).toBeGreaterThan(10);
+    await expect(page.getByTestId("artist-reach-me")).toHaveCount(0);
 
-    // Act 4: Minimalist Reach Me contact section with strictly 3 direct links
-    const reachMe = page.getByTestId("artist-reach-me");
+    // Navigate to FIND ME via header nav
+    await page
+      .getByRole("navigation", { name: "Primary navigation" })
+      .getByRole("link", { name: "FIND ME" })
+      .click();
+    await page.waitForURL("**/find-me");
+    await expect(page.locator("html")).toHaveClass(/is-loaded/, {
+      timeout: 4500,
+    });
+
+    // Verify editorial map renders without Map/Shopfront pill toggle
+    await expect(page.getByTestId("find-me-map")).toBeVisible();
+    await expect(page.getByRole("button", { name: /SHOPFRONT/i })).toHaveCount(0);
+    await expect(page.locator("address")).toContainText(/Kedung Sentul RT 1 RW 4/i);
+    await expect(page.locator("address")).toContainText(/Kota Kediri/i);
+
+    // Test Copy Address feedback state
+    const copyBtn = page.locator("[data-copy-address]");
+    await copyBtn.click();
+    await expect(copyBtn).toContainText(/TERSALIN|COPIED/i);
+
+    // Verify moved Reach Me section with strictly 3 direct links
+    const reachMe = page.getByTestId("find-me-reach");
     await reachMe.scrollIntoViewIfNeeded();
     await expect(
       reachMe.getByRole("heading", { name: "Reach Me" }),
@@ -536,15 +594,15 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     );
     expect(overflow1920).toBe(false);
 
-    const axeAbout = await new AxeBuilder({ page }).analyze();
+    const axeFindMe = await new AxeBuilder({ page }).analyze();
     expect(
-      axeAbout.violations.filter(
+      axeFindMe.violations.filter(
         (v) => v.impact === "critical" || v.impact === "serious",
       ),
     ).toEqual([]);
   });
 
-  test("honors reduced motion preference, redirects /track, and returns 404 on unknown routes", async ({
+  test("honors reduced motion preference, opens /track search, and returns 404 on unknown routes", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -552,8 +610,7 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     await expect(page.locator("h1")).toBeVisible();
 
     await page.goto("/track", { waitUntil: "domcontentloaded" });
-    await page.waitForURL("**/book#track");
-    await expect(page.locator("#track")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Lacak Tiket Anda" })).toBeVisible();
 
     const response = await page.goto("/halaman-tidak-ditemukan");
     expect(response?.status()).toBe(404);

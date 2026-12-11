@@ -1,42 +1,75 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowSquareOut,
-  CalendarBlank,
+  CalendarCheck,
+  CalendarX,
+  House,
   Images,
-  Layout,
-  Moon,
   Package,
   Receipt,
-  SignOut,
-  Sun,
+  UserCircle,
 } from "@phosphor-icons/react";
-import { useTheme } from "@/lib/theme/ThemeProvider";
 import { useLocale } from "@/lib/i18n/context";
 import type { UserProfile } from "@/lib/auth/session";
+import {
+  PanelSideNavShell,
+  type PanelNavItem,
+  type PanelSecondaryLink,
+} from "@/components/panel/PanelSideNavShell";
 
 const ADMIN_LINKS = [
-  { href: "/admin", labelId: "Ringkasan", labelEn: "Overview", icon: Layout },
-  { href: "/admin/orders", labelId: "Verifikasi Order", labelEn: "Orders", icon: Receipt },
-  { href: "/admin/schedule", labelId: "Jadwal & Blokir", labelEn: "Schedule", icon: CalendarBlank },
-  { href: "/admin/packages", labelId: "Paket Layanan", labelEn: "Packages", icon: Package },
-  { href: "/admin/lookbook", labelId: "Lookbook", labelEn: "Lookbook", icon: Images },
+  {
+    id: "overview",
+    href: "/admin",
+    labelId: "Dashboard & Jadwal",
+    labelEn: "Dashboard & Schedule",
+    icon: CalendarCheck,
+  },
+  {
+    id: "orders",
+    href: "/admin/orders",
+    labelId: "Verifikasi Order",
+    labelEn: "Orders",
+    icon: Receipt,
+  },
+  {
+    id: "schedule",
+    href: "/admin/schedule",
+    labelId: "Jam & Blokir Tanggal",
+    labelEn: "Hours & Blocks",
+    icon: CalendarX,
+  },
+  {
+    id: "packages",
+    href: "/admin/packages",
+    labelId: "Paket Layanan",
+    labelEn: "Packages",
+    icon: Package,
+  },
+  {
+    id: "lookbook",
+    href: "/admin/lookbook",
+    labelId: "Lookbook",
+    labelEn: "Lookbook",
+    icon: Images,
+  },
 ] as const;
 
 export function AdminShell({
   profile,
+  waitingOrdersCount = 0,
   children,
 }: {
   profile: UserProfile;
+  waitingOrdersCount?: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme } = useTheme();
-  const { locale, toggleLocale } = useLocale();
+  const { locale } = useLocale();
+  const id = locale === "id";
 
   const handleSignOut = async () => {
     const { createClient } = await import("@/utils/supabase/client");
@@ -46,87 +79,54 @@ export function AdminShell({
     router.refresh();
   };
 
+  const navItems: PanelNavItem[] = ADMIN_LINKS.map((item) => {
+    const Icon = item.icon;
+    const active =
+      item.href === "/admin"
+        ? pathname === "/admin"
+        : pathname.startsWith(item.href);
+
+    return {
+      id: item.id,
+      href: item.href,
+      label: id ? item.labelId : item.labelEn,
+      icon: <Icon size={20} />,
+      active,
+      badge:
+        item.id === "orders" && waitingOrdersCount > 0
+          ? waitingOrdersCount
+          : undefined,
+    };
+  });
+
+  const activeNav = navItems.find((item) => item.active);
+
+  const secondaryLinks: PanelSecondaryLink[] = [
+    {
+      href: "/",
+      label: id ? "Lihat Landing" : "View Landing",
+      icon: <House size={18} />,
+      testId: "admin-back-landing",
+    },
+    {
+      href: "/dashboard",
+      label: id ? "Panel User" : "Client Panel",
+      icon: <UserCircle size={18} />,
+    },
+  ];
+
   return (
-    <div className="min-h-dvh bg-ground text-ink">
-      <header className="sticky top-0 z-40 border-b border-hairline bg-elevated/95 backdrop-blur-md">
-        <div className="shell-app flex flex-wrap items-center justify-between gap-3 py-3">
-          <div className="flex items-center gap-4">
-            <Link href="/admin" className="font-serif text-2xl italic text-accent">
-              Nicha
-            </Link>
-            <span className="border-l border-hairline pl-4 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-              Admin Console
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="hidden font-mono text-xs text-muted sm:inline">
-              {profile.name} ({profile.email})
-            </span>
-            <button
-              type="button"
-              onClick={toggleLocale}
-              className="h-9 rounded-full border border-hairline px-3 font-mono text-[11px] uppercase tracking-[0.08em] hover:border-ink/40"
-            >
-              {locale.toUpperCase()}
-            </button>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline hover:border-ink/40"
-            >
-              {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
-            <Link
-              href="/"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline px-3 text-xs font-medium hover:border-ink/40"
-            >
-              <span>Site</span>
-              <ArrowSquareOut size={13} aria-hidden="true" />
-            </Link>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline px-3 text-xs font-medium hover:border-accent hover:text-accent"
-            >
-              <SignOut size={14} aria-hidden="true" />
-              <span>{locale === "id" ? "Keluar" : "Sign Out"}</span>
-            </button>
-          </div>
-        </div>
-
-        <nav
-          aria-label="Admin navigation"
-          className="shell-app flex gap-1 overflow-x-auto border-t border-hairline py-2"
-        >
-          {ADMIN_LINKS.map((item) => {
-            const Icon = item.icon;
-            const active =
-              item.href === "/admin"
-                ? pathname === "/admin"
-                : pathname.startsWith(item.href);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-colors ${
-                  active
-                    ? "bg-accent text-on-accent"
-                    : "text-ink/80 hover:bg-surface hover:text-ink"
-                }`}
-              >
-                <Icon size={15} aria-hidden="true" />
-                <span>{locale === "id" ? item.labelId : item.labelEn}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      </header>
-
-      <div className="shell-app py-8">{children}</div>
-    </div>
+    <PanelSideNavShell
+      brandHref="/admin"
+      consoleLabel="Admin Console"
+      navAriaLabel="Admin navigation"
+      mobileTitle={activeNav?.label ?? "Admin"}
+      profile={profile}
+      items={navItems}
+      secondaryLinks={secondaryLinks}
+      onSignOut={handleSignOut}
+    >
+      {children}
+    </PanelSideNavShell>
   );
 }

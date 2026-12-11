@@ -20,8 +20,8 @@ export function SplitHero() {
   const fullHeadline = `${dict.hero.headlineLine1} ${dict.hero.headlineLine2}`;
   const bottomTagline =
     locale === "id"
-      ? "Tata rias bespoke dari Jakarta"
-      : "Bespoke makeup artistry from Jakarta";
+      ? "Tata rias bespoke dari Kediri"
+      : "Bespoke makeup artistry from Kediri";
 
   return (
     <section className="relative grid min-h-[calc(100dvh-var(--nav-height))] lg:grid-cols-2">

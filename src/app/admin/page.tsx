@@ -1,37 +1,48 @@
-import Link from "next/link";
-import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
-import { formatIdr } from "@/lib/format";
+import { AdminOverview, type QueueEntry } from "@/components/admin/AdminOverview";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { parsePaymentMeta } from "@/lib/booking/payment-scheme";
+import {
+  getWibTodayKey,
+  type CalendarBlockedRange,
+  type CalendarSessionEntry,
+  type CalendarWorkingDay,
+} from "@/lib/panel/panel-helpers";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
   const supabase = getSupabaseAdmin();
+  const todayKey = getWibTodayKey();
 
   let waitingCount = 0;
   let pendingCount = 0;
   let todaySessionsCount = 0;
   let monthlyRevenueIdr = 0;
-  let queue: {
-    id: string;
-    trackingCode: string;
-    customerName: string;
-    status: string;
-    slotStart: string;
-    totalAmountIdr: number;
-  }[] = [];
+  let queue: QueueEntry[] = [];
+  let calendarSessions: CalendarSessionEntry[] = [];
+  let schedules: CalendarWorkingDay[] = [];
+  let blockedWindows: CalendarBlockedRange[] = [];
 
   if (supabase) {
-    const now = new Date();
-    const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-    const todayDate = now.toISOString().slice(0, 10);
-    const dayStart = `${todayDate}T00:00:00+07:00`;
-    const dayEnd = `${todayDate}T23:59:59+07:00`;
+    const dayStart = Date.parse(`${todayKey}T00:00:00+07:00`);
+    const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+    const startOfMonth = `${todayKey.slice(0, 7)}-01T00:00:00+07:00`;
+    const calStartIso = new Date(dayStart - 45 * 24 * 60 * 60 * 1000).toISOString();
+    const calEndIso = new Date(dayStart + 120 * 24 * 60 * 60 * 1000).toISOString();
 
-    const [{ data: orders }, { data: monthOrders }] = await Promise.all([
+    const [
+      { data: orders },
+      { data: monthOrders },
+      { data: calendarOrderRows },
+      { data: pkgRows },
+      { data: schedRows },
+      { data: blockRows },
+    ] = await Promise.all([
       supabase
         .from("Order")
-        .select("id, trackingCode, customerName, status, slotStart, totalAmountIdr")
+        .select(
+          "id, trackingCode, customerName, status, slotStart, totalAmountIdr",
+        )
         .order("createdAt", { ascending: false })
         .limit(100),
       supabase
@@ -39,16 +50,38 @@ export default async function AdminOverviewPage() {
         .select("totalAmountIdr")
         .in("status", ["VERIFIED_PAID", "COMPLETED"])
         .gte("createdAt", startOfMonth),
+      supabase
+        .from("Order")
+        .select(
+          "id, trackingCode, customerName, status, slotStart, slotEnd, serviceLocation, totalAmountIdr, skinNotes",
+        )
+        .gte("slotStart", calStartIso)
+        .lte("slotStart", calEndIso)
+        .order("slotStart", { ascending: true })
+        .limit(300),
+      supabase.from("ServicePackage").select("id, nameId, isAddOn"),
+      supabase
+        .from("WorkingSchedule")
+        .select("dayOfWeek, isOpen, openTime, closeTime")
+        .order("dayOfWeek", { ascending: true }),
+      supabase
+        .from("BlockedWindow")
+        .select("id, startAt, endAt, reason")
+        .order("startAt", { ascending: true }),
     ]);
 
     const allOrders = orders ?? [];
-    waitingCount = allOrders.filter((o) => o.status === "WAITING_VERIFICATION").length;
-    pendingCount = allOrders.filter((o) => o.status === "PENDING_PAYMENT").length;
+    waitingCount = allOrders.filter(
+      (o) => o.status === "WAITING_VERIFICATION",
+    ).length;
+    pendingCount = allOrders.filter(
+      (o) => o.status === "PENDING_PAYMENT",
+    ).length;
     todaySessionsCount = allOrders.filter(
       (o) =>
         o.status === "VERIFIED_PAID" &&
-        o.slotStart >= dayStart &&
-        o.slotStart <= dayEnd,
+        Date.parse(o.slotStart) >= dayStart &&
+        Date.parse(o.slotStart) < dayEnd,
     ).length;
     monthlyRevenueIdr = (monthOrders ?? []).reduce(
       (sum, row) => sum + (row.totalAmountIdr ?? 0),
@@ -56,117 +89,92 @@ export default async function AdminOverviewPage() {
     );
     queue = allOrders
       .filter((o) =>
-        ["WAITING_VERIFICATION", "PENDING_PAYMENT", "PAYMENT_REJECTED"].includes(o.status),
+        [
+          "WAITING_VERIFICATION",
+          "PENDING_PAYMENT",
+          "PAYMENT_REJECTED",
+        ].includes(o.status),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.status === "WAITING_VERIFICATION") -
+          Number(a.status === "WAITING_VERIFICATION"),
       )
       .slice(0, 8);
+
+    schedules = (schedRows ?? []) as CalendarWorkingDay[];
+    blockedWindows = (blockRows ?? []) as CalendarBlockedRange[];
+
+    const pkgMap = new Map(
+      (pkgRows ?? []).map((p) => [
+        p.id,
+        { nameId: p.nameId, isAddOn: Boolean(p.isAddOn) },
+      ]),
+    );
+
+    const calOrders = calendarOrderRows ?? [];
+    const calOrderIds = calOrders.map((o) => o.id);
+    const itemsByOrder = new Map<
+      string,
+      Array<{ packageId: string; quantity: number }>
+    >();
+
+    if (calOrderIds.length > 0) {
+      const { data: itemRows } = await supabase
+        .from("OrderItem")
+        .select("orderId, packageId, quantity")
+        .in("orderId", calOrderIds);
+
+      for (const item of itemRows ?? []) {
+        const list = itemsByOrder.get(item.orderId) ?? [];
+        list.push({ packageId: item.packageId, quantity: item.quantity });
+        itemsByOrder.set(item.orderId, list);
+      }
+    }
+
+    calendarSessions = calOrders.map((order) => {
+      const items = itemsByOrder.get(order.id) ?? [];
+      const nonAddOnQty = items.reduce((sum, item) => {
+        const pkg = pkgMap.get(item.packageId);
+        return pkg?.isAddOn ? sum : sum + item.quantity;
+      }, 0);
+      const packageSummary =
+        items
+          .map(
+            (item) =>
+              `${item.quantity}x ${pkgMap.get(item.packageId)?.nameId ?? item.packageId}`,
+          )
+          .join(", ") || "Makeup Session";
+      const paymentMeta = parsePaymentMeta(order.skinNotes, order.totalAmountIdr);
+
+      return {
+        id: order.id,
+        trackingCode: order.trackingCode,
+        customerName: order.customerName,
+        status: order.status,
+        slotStart: order.slotStart,
+        slotEnd: order.slotEnd,
+        serviceLocation:
+          order.serviceLocation === "HOME_SERVICE" ? "HOME_SERVICE" : "STUDIO",
+        totalAmountIdr: order.totalAmountIdr,
+        paymentScheme: paymentMeta.paymentScheme,
+        peopleCount: Math.max(1, nonAddOnQty),
+        packageSummary,
+      };
+    });
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">
-            Operational Summary
-          </p>
-          <h1 className="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink md:text-3xl">
-            Ringkasan Operasional Nicha
-          </h1>
-        </div>
-        <Link
-          href="/admin/orders"
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-5 text-xs font-medium text-on-accent hover:bg-accent-hover"
-        >
-          <span>Kelola Antrean Order</span>
-          <ArrowRight size={14} aria-hidden="true" />
-        </Link>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="border border-hairline bg-elevated p-5">
-          <p className="font-mono text-xs uppercase tracking-[0.1em] text-muted">
-            Waiting Verification
-          </p>
-          <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-accent">
-            {waitingCount}
-          </p>
-        </div>
-
-        <div className="border border-hairline bg-elevated p-5">
-          <p className="font-mono text-xs uppercase tracking-[0.1em] text-muted">
-            Pending Payment
-          </p>
-          <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-ink">
-            {pendingCount}
-          </p>
-        </div>
-
-        <div className="border border-hairline bg-elevated p-5">
-          <p className="font-mono text-xs uppercase tracking-[0.1em] text-muted">
-            Jadwal Hari Ini
-          </p>
-          <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-ink">
-            {todaySessionsCount}
-          </p>
-        </div>
-
-        <div className="border border-hairline bg-elevated p-5">
-          <p className="font-mono text-xs uppercase tracking-[0.1em] text-muted">
-            Pendapatan Bulan Ini
-          </p>
-          <p className="mt-3 font-mono text-2xl font-semibold tabular-nums text-ink">
-            {formatIdr(monthlyRevenueIdr)}
-          </p>
-        </div>
-      </div>
-
-      <div className="border border-hairline bg-elevated">
-        <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
-          <h2 className="font-mono text-xs uppercase tracking-[0.12em] text-ink">
-            Antrean Order Terbaru
-          </h2>
-          <Link href="/admin/orders" className="font-mono text-xs text-accent hover:underline">
-            Lihat Semua
-          </Link>
-        </div>
-
-        {queue.length === 0 ? (
-          <p className="p-6 text-sm text-muted">
-            Belum ada order aktif yang menunggu verifikasi saat ini.
-          </p>
-        ) : (
-          <div className="divide-y divide-hairline">
-            {queue.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-              >
-                <div>
-                  <p className="font-mono text-sm font-semibold text-ink">
-                    {item.trackingCode} &middot; {item.customerName}
-                  </p>
-                  <p className="mt-0.5 font-mono text-xs tabular-nums text-muted">
-                    {new Intl.DateTimeFormat("id-ID", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                      timeZone: "Asia/Jakarta",
-                    }).format(new Date(item.slotStart))}{" "}
-                    WIB
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-4">
-                  <span className="font-mono text-xs tabular-nums text-ink">
-                    {formatIdr(item.totalAmountIdr)}
-                  </span>
-                  <span className="rounded-full border border-hairline bg-surface px-3 py-1 font-mono text-[11px]">
-                    {item.status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+    <AdminOverview
+      todayKey={todayKey}
+      queue={queue}
+      waiting={waitingCount}
+      pending={pendingCount}
+      sessions={todaySessionsCount}
+      revenue={monthlyRevenueIdr}
+      calendarSessions={calendarSessions}
+      schedules={schedules}
+      blockedWindows={blockedWindows}
+    />
   );
 }

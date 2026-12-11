@@ -40,7 +40,7 @@ export default function OpengraphImage() {
               color: "#5E514C",
             }}
           >
-            JAKARTA ATELIER
+            KEDIRI ATELIER
           </span>
         </div>
 
