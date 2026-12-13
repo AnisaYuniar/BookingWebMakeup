@@ -31,7 +31,7 @@ export function FooterFinale() {
                 <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
               <Link
-                href="/book#track"
+                href="/track"
                 className="inline-flex h-12 items-center rounded-full border border-ink/25 px-6 text-sm font-medium text-ink transition-colors hover:border-ink"
               >
                 {dict.footer.trackTicketLabel} {dict.nav.track}

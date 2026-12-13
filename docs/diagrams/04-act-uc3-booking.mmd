@@ -1,0 +1,44 @@
+---
+config:
+  theme: base
+  look: classic
+  flowchart:
+    rankSpacing: 12
+    nodeSpacing: 20
+    padding: 6
+    wrappingWidth: 200
+    minNodeWidth: 100
+  swimlane:
+    ignoreCrossLaneEdges: false
+    rankSpacing: 12
+    nodeSpacing: 20
+  themeVariables:
+    fontSize: 16px
+    primaryColor: '#ffffff'
+    primaryTextColor: '#111111'
+    primaryBorderColor: '#111111'
+    lineColor: '#111111'
+    background: '#ffffff'
+---
+swimlane-beta TB
+  accTitle: Activity Diagram Pemesanan Layanan dan Pemilihan Jadwal
+  subgraph pelanggan ["Pelanggan (Tamu / Klien)"]
+    mulai((●))
+    buka("Buka halaman /book")
+    pilih("Pilih Studio atau Home Service<br/>(isi alamat), dan tanggal<br/>H+1 sampai 1 bulan")
+    isi("Pilih jam mulai, isi data pemesan<br/>dan catatan kulit; unggah<br/>maksimal 3 foto referensi")
+    lanjut("Klik Lanjut ke Pembayaran")
+    selesai(((●)))
+  end
+  subgraph sistem [Sistem]
+    keranjang{Ada paket utama<br/>di keranjang?}
+    kosong("Tampilkan ajakan memilih<br/>paket di katalog;<br/>nonaktifkan tombol lanjut")
+    formulir("Tampilkan ringkasan keranjang,<br/>add-on cepat, dan formulir jadwal")
+    slot("Panggil GET /api/slots;<br/>tampilkan jam tersedia<br/>dan sisa kuota harian")
+    sambung@{shape: notch-pent, label: "1"}
+  end
+  mulai --> buka --> keranjang
+  keranjang -->|Tidak| kosong --> selesai
+  keranjang -->|Ya| formulir --> pilih --> slot --> isi --> lanjut --> sambung
+  style mulai fill:#111111,stroke:#111111,color:#111111
+  style selesai fill:#ffffff,stroke:#111111,color:#111111

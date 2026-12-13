@@ -8,6 +8,8 @@ Web app pemesanan jasa makeup profesional untuk **Make Up by Nicha** berbasis `N
 - [Design DNA & Art Direction](DESIGN.md) (`DESIGN.md`): Sistem token warna Light/Dark (`Merah-Beige x Blush-Rose`), tipografi, komposisi editorial, serta spesifikasi `GSAP`, `Lenis`, dan `Three.js`.
 - [Task Breakdown & Milestones](TASK.md) (`TASK.md`): Pemisahan track pembuatan antara Shared Foundation, Landing MPA, Booking & Panel User, serta Panel Admin.
 - [Panel Admin, User & RBAC](docs/PANEL_ADMIN_USER_RBAC.md) (`docs/PANEL_ADMIN_USER_RBAC.md`): Arsitektur role `CLIENT`/`ADMIN`, proteksi route di `src/proxy.ts`, dan akun seed pengujian.
+- [Alur Fitur Utama dan Peta Pembacaan Kode](docs/ALUR_FITUR_UTAMA.md) (`docs/ALUR_FITUR_UTAMA.md`): Urutan file, fungsi, API, dan tabel untuk katalog, autentikasi, booking, pembayaran, pelacakan, dashboard, dan admin.
+- [Alur Kode Bergambar (Word)](docs/ALUR_FITUR_UTAMA_BERGAMBAR.docx) (`docs/ALUR_FITUR_UTAMA_BERGAMBAR.docx`): Enam diagram alur dan cuplikan kode bernomor baris untuk setiap perpindahan fungsi utama.
 - [Repository Guidelines](AGENTS.md) (`AGENTS.md`): Konvensi penulisan dokumen, struktur repositori, dan prosedur verifikasi perubahan.
 
 ## Prasyarat
@@ -140,6 +142,12 @@ npx playwright install chromium
 - `prisma/` & `scripts/`: Skema `schema.prisma`, migrasi SQL `prisma/sql/`, seed dasar `prisma/seed.mjs`, dan seed panel RBAC `scripts/seed-panels.mjs`.
 - `public/images/`: Aset potret riasan, cutout artis, dan foto studio.
 - `tests/`: Unit test `Vitest` (`tests/unit/`) serta pengujian browser `Playwright` & `@axe-core/playwright` (`tests/e2e/`).
+- `docs/diagrams/`: Sumber Mermaid diagram Bab 4 (`.mmd`) dan hasil PNG di `rendered/`; diagram pemesanan dibagi menjadi bagian awal dan `lanjutan` dengan konektor bernomor.
+- `docs/ALUR_FITUR_UTAMA.md`: Panduan penelusuran kode dari rute ke komponen, fungsi bisnis, API atau Server Action, dan penyimpanan data.
+- `docs/code-flow/`: PNG cuplikan kode di `screenshots/`, serta PNG dan sumber Mermaid diagram alur di `diagrams/`.
+- `docs/ALUR_FITUR_UTAMA_BERGAMBAR.docx`: Panduan Word bergambar yang dibuat dari kode sumber terkini.
+- `scripts/render-activity-diagrams.py`: Renderer delapan gambar untuk tujuh Activity Diagram Bab 4, termasuk judul dan bingkai di atas gambar.
+- `scripts/build-code-flow-doc.py`: Pembuat ulang cuplikan kode, diagram alur, dan panduan Word bergambar.
 
 ## Konvensi Bahasa & Format Kode
 
@@ -147,6 +155,31 @@ npx playwright install chromium
 - Indentasi: 2 spasi untuk `TypeScript`, `TSX`, `CSS`, `JSON`, dan `Prisma`.
 - Penamaan: `PascalCase` untuk komponen React, `camelCase` untuk helper/variabel, dan `kebab-case` untuk rute URL maupun file media.
 - Linter & pemeriksaan tipe statis: ESLint (`eslint-config-next`) dan `tsc --noEmit`.
+- Script Python memakai indentasi 4 spasi, nama `snake_case` untuk fungsi/variabel, dan formatter `Black`.
+
+## Render Activity Diagram Bab 4
+
+Gunakan `Node.js >= 22.13`, `Python 3`, dan `Pillow`. Script memakai `@mermaid-js/mermaid-cli@12.2.0` yang dipatok dan browser Chromium milik Playwright.
+
+```powershell
+npm install
+npx playwright install chromium
+python -m pip install Pillow
+python scripts/render-activity-diagrams.py
+```
+
+Periksa delapan PNG di `docs/diagrams/rendered/` sebelum memasukkannya ke `docs/Anisa Yuniar Rahmawati_TA_revisi.docx`. Berkas `04b-act-uc3-booking-lanjutan.mmd` melanjutkan `04-act-uc3-booking.mmd` pada konektor `1`.
+
+## Perbarui Dokumentasi Alur Kode Bergambar
+
+Gunakan `Python 3`, `python-docx`, dan `Pillow`. Script membaca fungsi langsung dari `src/`, sehingga nomor baris dan gambar dapat diperbarui setelah kode berubah.
+
+```powershell
+python -m pip install python-docx Pillow
+python scripts/build-code-flow-doc.py
+```
+
+Hasilnya ada di `docs/ALUR_FITUR_UTAMA_BERGAMBAR.docx` dan `docs/code-flow/`. Font gambar memakai Cascadia Code dan Arial di Windows, atau DejaVu Sans Mono dan Liberation Sans di Linux.
 
 ## Perintah Pengembangan & Verifikasi
 

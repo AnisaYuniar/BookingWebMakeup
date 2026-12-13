@@ -1,0 +1,42 @@
+---
+config:
+  theme: base
+  look: classic
+  flowchart:
+    rankSpacing: 12
+    nodeSpacing: 20
+    padding: 6
+    wrappingWidth: 200
+    minNodeWidth: 100
+  swimlane:
+    ignoreCrossLaneEdges: false
+    rankSpacing: 12
+    nodeSpacing: 20
+  themeVariables:
+    fontSize: 16px
+    primaryColor: '#ffffff'
+    primaryTextColor: '#111111'
+    primaryBorderColor: '#111111'
+    lineColor: '#111111'
+    background: '#ffffff'
+---
+swimlane-beta TB
+  accTitle: Activity Diagram Registrasi dan Login Akun
+  subgraph pengguna ["Pengguna (Klien / Admin)"]
+    input("Pilih Masuk atau Daftar;<br/>isi formulir lalu kirim")
+    perbaiki("Perbaiki email atau sandi;<br/>kirim ulang")
+  end
+  subgraph sistem [Sistem]
+    mulai((●))
+    tampil("Tampilkan halaman /login<br/>dan panel autentikasi")
+    autentikasi("Validasi formulir dan akun<br/>melalui Supabase Auth")
+    valid{Akun valid?}
+    galat("Tampilkan pesan kesalahan")
+    arahkan("Periksa peran; arahkan ADMIN<br/>ke /admin, CLIENT ke /dashboard")
+    selesai(((●)))
+  end
+  mulai --> tampil --> input --> autentikasi --> valid
+  valid -->|Tidak| galat --> perbaiki --> input
+  valid -->|Ya| arahkan --> selesai
+  style mulai fill:#111111,stroke:#111111,color:#111111
+  style selesai fill:#ffffff,stroke:#111111,color:#111111

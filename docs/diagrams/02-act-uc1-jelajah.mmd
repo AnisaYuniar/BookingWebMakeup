@@ -1,0 +1,44 @@
+---
+config:
+  theme: base
+  look: classic
+  flowchart:
+    rankSpacing: 12
+    nodeSpacing: 20
+    padding: 6
+    wrappingWidth: 200
+    minNodeWidth: 100
+  swimlane:
+    ignoreCrossLaneEdges: false
+    rankSpacing: 12
+    nodeSpacing: 20
+  themeVariables:
+    fontSize: 16px
+    primaryColor: '#ffffff'
+    primaryTextColor: '#111111'
+    primaryBorderColor: '#111111'
+    lineColor: '#111111'
+    background: '#ffffff'
+---
+swimlane-beta TB
+  accTitle: Activity Diagram Jelajah Katalog, Lookbook dan Informasi Studio
+  subgraph pelanggan ["Pelanggan (Tamu / Klien)"]
+    mulai((●))
+    buka("Buka Beranda, Paket,<br/>Lookbook, atau Lokasi")
+    pilih{Pilih paket?}
+    info("Filter lookbook, lihat profil,<br/>atau minta petunjuk arah")
+    paket("Tambahkan paket ke keranjang")
+    reservasi("Klik Lanjut ke Reservasi")
+    selesai(((●)))
+  end
+  subgraph sistem [Sistem]
+    tampil("Tampilkan katalog, lookbook,<br/>profil dan lokasi studio")
+    maps("Buka Google Maps atau<br/>salin alamat bila dipilih")
+    keranjang("Validasi batas 5 orang/hari;<br/>perbarui keranjang dan subtotal")
+    arahkan("Tampilkan halaman /book")
+  end
+  mulai --> buka --> tampil --> pilih
+  pilih -->|Tidak| info --> maps --> selesai
+  pilih -->|Ya| paket --> keranjang --> reservasi --> arahkan --> selesai
+  style mulai fill:#111111,stroke:#111111,color:#111111
+  style selesai fill:#ffffff,stroke:#111111,color:#111111

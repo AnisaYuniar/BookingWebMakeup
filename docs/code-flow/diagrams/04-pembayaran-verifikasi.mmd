@@ -1,0 +1,13 @@
+flowchart TD
+  %% Pembayaran dan verifikasi admin
+  N0["Client: PaymentCheckout.submit()<br/>src/components/booking/PaymentCheckout.tsx"]
+  N1["API: POST /api/bookings/proof<br/>src/app/api/bookings/proof/route.ts"]
+  N0 --> N1
+  N2["DB: PaymentProof + Order<br/>prisma/schema.prisma"]
+  N1 --> N2
+  N3["Admin UI: AdminOrdersClient.handleVerify()<br/>src/components/admin/AdminOrdersClient.tsx"]
+  N2 --> N3
+  N4["Action: verifyPaymentAction()<br/>src/app/actions/admin.ts"]
+  N3 --> N4
+  N5["DB: Order + SlotHold + riwayat<br/>prisma/schema.prisma"]
+  N4 --> N5

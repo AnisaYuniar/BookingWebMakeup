@@ -1,0 +1,44 @@
+﻿%%{init: {"flowchart": {"curve": "linear", "nodeSpacing": 40, "rankSpacing": 110}}}%%
+flowchart LR
+    Tamu@{ shape: text, label: "<svg class='actor-icon' width='38' height='58' viewBox='0 0 30 46'><circle cx='15' cy='7' r='5.5' fill='#ffffff' stroke='#111111' stroke-width='2.3'/><path d='M15 13V29M3 19H27M15 29L5 43M15 29L25 43' fill='none' stroke='#111111' stroke-width='2.3' stroke-linecap='round'/></svg><br/><b>Tamu (Guest)</b>" }
+    Klien@{ shape: text, label: "<svg class='actor-icon' width='38' height='58' viewBox='0 0 30 46'><circle cx='15' cy='7' r='5.5' fill='#ffffff' stroke='#111111' stroke-width='2.3'/><path d='M15 13V29M3 19H27M15 29L5 43M15 29L25 43' fill='none' stroke='#111111' stroke-width='2.3' stroke-linecap='round'/></svg><br/><b>Klien Terdaftar</b>" }
+    Admin@{ shape: text, label: "<svg class='actor-icon' width='38' height='58' viewBox='0 0 30 46'><circle cx='15' cy='7' r='5.5' fill='#ffffff' stroke='#111111' stroke-width='2.3'/><path d='M15 13V29M3 19H27M15 29L5 43M15 29L25 43' fill='none' stroke='#111111' stroke-width='2.3' stroke-linecap='round'/></svg><br/><b>Admin / Owner</b>" }
+    subgraph Sistem["Sistem Pemesanan Make Up by Nicha"]
+        direction TB
+        UC1(["UC-01: Jelajah Katalog,<br/>Lookbook & Info Studio"])
+        UC2(["UC-02: Registrasi &<br/>Login Akun"])
+        UC3(["UC-03: Pemesanan Layanan<br/>& Pilih Jadwal"])
+        UC4(["UC-04: Pembayaran &<br/>Unggah Bukti Transfer"])
+        UC5(["UC-05: Pelacakan Tiket<br/>& Panel Klien"])
+        UC6(["UC-06: Verifikasi Pembayaran<br/>& Manajemen Order"])
+        UC7(["UC-07: Manajemen Jadwal,<br/>Paket & Lookbook"])
+        INC1(["Validasi Kuota &<br/>Slot Dinamis"])
+        INC2(["Verifikasi Token /<br/>Sesi Akun"])
+        EXT1(["Unggah Ulang Bukti<br/>Pembayaran"])
+
+        UC3 -. "&laquo;include&raquo;" .-> INC1
+        UC5 -. "&laquo;include&raquo;" .-> INC2
+        EXT1 -. "&laquo;extend&raquo;" .-> UC4
+        EXT1 -. "&laquo;extend&raquo;" .-> UC5
+    end
+
+    Tamu --- UC1
+    Tamu --- UC2
+    Tamu --- UC3
+    Tamu --- UC4
+    Tamu --- UC5
+    Klien --- UC1
+    Klien --- UC2
+    Klien --- UC3
+    Klien --- UC4
+    Klien --- UC5
+    UC2 --- Admin
+    UC6 --- Admin
+    UC7 --- Admin
+
+
+
+
+
+
+
