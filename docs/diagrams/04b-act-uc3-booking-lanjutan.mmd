@@ -1,0 +1,42 @@
+---
+config:
+  theme: base
+  look: classic
+  flowchart:
+    rankSpacing: 12
+    nodeSpacing: 20
+    padding: 6
+    wrappingWidth: 200
+    minNodeWidth: 100
+  swimlane:
+    ignoreCrossLaneEdges: false
+    rankSpacing: 12
+    nodeSpacing: 20
+  themeVariables:
+    fontSize: 16px
+    primaryColor: '#ffffff'
+    primaryTextColor: '#111111'
+    primaryBorderColor: '#111111'
+    lineColor: '#111111'
+    background: '#ffffff'
+---
+swimlane-beta TB
+  accTitle: Lanjutan Activity Diagram Pemesanan Layanan dan Pemilihan Jadwal
+  subgraph pelanggan ["Pelanggan (Tamu / Klien)"]
+    tanggal("Pilih tanggal atau jam lain")
+    ulang("Konfirmasi jam yang tersedia;<br/>klik Lanjut ke Pembayaran")
+    selesai(((●)))
+  end
+  subgraph sistem [Sistem]
+    sambung@{shape: notch-pent, label: "1"}
+    validasi("Validasi ulang kuota dan slot<br/>di POST /api/bookings")
+    tersedia{Slot dan kuota 5/hari tersedia?}
+    galat("Kirim HTTP 409 dan pesan<br/>jadwal penuh pada formulir;<br/>tanpa membuat tiket")
+    slot("Panggil ulang GET /api/slots;<br/>tampilkan jam dan kuota terbaru")
+    simpan("Simpan Order, OrderItem,<br/>ReferenceImage, dan SlotHold<br/>HELD selama 2 jam")
+    tiket("Set PENDING_PAYMENT;<br/>buat kode tiket unik dan token;<br/>arah ke pembayaran")
+  end
+  sambung --> validasi --> tersedia
+  tersedia -->|Tidak| galat --> tanggal --> slot --> ulang --> validasi
+  tersedia -->|Ya| simpan --> tiket --> selesai
+  style selesai fill:#ffffff,stroke:#111111,color:#111111

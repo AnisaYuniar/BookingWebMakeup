@@ -1,0 +1,46 @@
+---
+config:
+  theme: base
+  look: classic
+  flowchart:
+    rankSpacing: 12
+    nodeSpacing: 20
+    padding: 6
+    wrappingWidth: 200
+    minNodeWidth: 100
+  swimlane:
+    ignoreCrossLaneEdges: false
+    rankSpacing: 12
+    nodeSpacing: 20
+  themeVariables:
+    fontSize: 16px
+    primaryColor: '#ffffff'
+    primaryTextColor: '#111111'
+    primaryBorderColor: '#111111'
+    lineColor: '#111111'
+    background: '#ffffff'
+---
+swimlane-beta TB
+  accTitle: Activity Diagram Pelacakan Tiket dan Panel Klien
+  subgraph pelanggan ["Pelanggan (Tamu / Klien)"]
+    mulai((●))
+    akses("Buka /track/[code]<br/>atau /dashboard")
+    tinjau("Tinjau linimasa; unggah ulang<br/>bukti jika ditolak")
+    selesai(((●)))
+  end
+  subgraph sistem [Sistem]
+    jalur{Akses klien?}
+    token{Token tamu valid?}
+    detail("Tampilkan detail tiket;<br/>simpan token no-referrer")
+    ringkas("Tampilkan kode dan status saja;<br/>tanpa data pribadi")
+    klaim("Klaim order tamu dengan<br/>email terverifikasi")
+    panel("Tampilkan tiket, filter status<br/>dan tab Paket / Cart Order")
+  end
+  mulai --> akses --> jalur
+  jalur -->|Tidak| token
+  token -->|Tidak| ringkas --> selesai
+  token -->|Ya| detail --> tinjau
+  jalur -->|Ya| klaim --> panel --> tinjau
+  tinjau --> selesai
+  style mulai fill:#111111,stroke:#111111,color:#111111
+  style selesai fill:#ffffff,stroke:#111111,color:#111111

@@ -1,0 +1,122 @@
+erDiagram
+    User ||--o{ Order : "places"
+    User ||--o{ PaymentProof : "reviews"
+    User ||--o{ OrderStatusHistory : "changes"
+    User ||--o{ WorkingSchedule : "updates"
+    User ||--o{ BlockedWindow : "creates"
+    ServicePackage ||--o{ OrderItem : "included_in"
+    ServicePackage ||--o{ LookbookItem : "showcases"
+    PaymentMethod ||--o{ Order : "selected_by"
+    PaymentMethod ||--o{ PaymentProof : "used_in"
+    Order ||--|{ OrderItem : "contains"
+    Order ||--o| SlotHold : "reserves"
+    Order ||--o{ PaymentProof : "has"
+    Order ||--o{ ReferenceImage : "attaches"
+    Order ||--o{ OrderStatusHistory : "logs"
+
+    User {
+        uuid id PK
+        string email UK
+        string name
+        string phone
+        string role
+    }
+    ServicePackage {
+        string id PK
+        string slug UK
+        string nameId
+        string nameEn
+        string category
+        int priceIdr
+        int durationMinutes
+        int bufferMinutes
+        boolean isAddOn
+        boolean isActive
+    }
+    LookbookItem {
+        string id PK
+        string slug UK
+        string titleId
+        string titleEn
+        string styleTag
+        string imageUrl
+        string packageId FK
+        boolean isPublished
+    }
+    PaymentMethod {
+        string id PK
+        string code UK
+        string bankName
+        string accountNumber
+        string accountHolder
+        boolean isActive
+    }
+    Order {
+        string id PK
+        string trackingCode UK
+        string accessTokenHash
+        uuid userId FK
+        string paymentMethodId FK
+        string serviceLocation
+        datetime slotStart
+        datetime slotEnd
+        int totalAmountIdr
+        string status
+        datetime expiresAt
+    }
+    OrderItem {
+        string id PK
+        string orderId FK
+        string packageId FK
+        int quantity
+        int unitPriceIdr
+        int unitDurationMinutes
+    }
+    SlotHold {
+        string id PK
+        string orderId FK
+        datetime startAt
+        datetime endAt
+        string lockState
+        datetime expiresAt
+    }
+    PaymentProof {
+        string id PK
+        string orderId FK
+        string paymentMethodId FK
+        uuid reviewedById FK
+        string paymentScheme
+        int amountIdr
+        string storagePath
+        string bankSenderName
+        string reviewStatus
+        string adminNote
+    }
+    ReferenceImage {
+        string id PK
+        string orderId FK
+        string storagePath
+        int sortOrder
+    }
+    OrderStatusHistory {
+        string id PK
+        string orderId FK
+        uuid changedById FK
+        string fromStatus
+        string toStatus
+        string note
+    }
+    WorkingSchedule {
+        int dayOfWeek PK
+        boolean isOpen
+        string openTime
+        string closeTime
+        uuid updatedById FK
+    }
+    BlockedWindow {
+        string id PK
+        datetime startAt
+        datetime endAt
+        string reason
+        uuid createdById FK
+    }

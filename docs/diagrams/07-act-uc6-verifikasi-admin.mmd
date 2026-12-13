@@ -1,0 +1,46 @@
+---
+config:
+  theme: base
+  look: classic
+  flowchart:
+    rankSpacing: 12
+    nodeSpacing: 20
+    padding: 6
+    wrappingWidth: 200
+    minNodeWidth: 100
+  swimlane:
+    ignoreCrossLaneEdges: false
+    rankSpacing: 12
+    nodeSpacing: 20
+  themeVariables:
+    fontSize: 16px
+    primaryColor: '#ffffff'
+    primaryTextColor: '#111111'
+    primaryBorderColor: '#111111'
+    lineColor: '#111111'
+    background: '#ffffff'
+---
+swimlane-beta TB
+  accTitle: Activity Diagram Verifikasi Pembayaran dan Manajemen Order
+  subgraph admin ["Admin / Owner"]
+    mulai((●))
+    buka("Buka /admin/orders;<br/>pilih order dan periksa bukti")
+    putus{Bukti disetujui?}
+    setujui("Klik Setujui dan Kunci Slot")
+    tolak("Isi alasan minimal 3 karakter;<br/>klik Tolak Bukti")
+    tindak("Opsional: tandai selesai, batalkan,<br/>atau hubungi lewat WhatsApp")
+    selesai(((●)))
+  end
+  subgraph sistem [Sistem]
+    tampil("Tampilkan antrean, filter,<br/>kalender dan signed URL bukti")
+    terima("Set bukti APPROVED, order<br/>VERIFIED_PAID, hold CONFIRMED")
+    penolakan("Set bukti REJECTED, order<br/>PAYMENT_REJECTED; revisi 2 jam")
+    riwayat("Catat riwayat status<br/>dan perbarui panel")
+    status("Jika diubah, set COMPLETED atau<br/>CANCELLED; lepas hold bila batal;<br/>catat riwayat status")
+  end
+  mulai --> buka --> tampil --> putus
+  putus -->|Ya| setujui --> terima --> riwayat
+  putus -->|Tidak| tolak --> penolakan --> riwayat
+  riwayat --> tindak --> status --> selesai
+  style mulai fill:#111111,stroke:#111111,color:#111111
+  style selesai fill:#ffffff,stroke:#111111,color:#111111

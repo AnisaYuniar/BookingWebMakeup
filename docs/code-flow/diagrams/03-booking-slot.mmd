@@ -1,0 +1,13 @@
+flowchart TD
+  %% Booking, slot, dan penerbitan tiket
+  N0["Route: BookPage() pilih tamu / akun<br/>src/app/book/page.tsx"]
+  N1["Client: BookShellClient() + useCart()<br/>src/components/pages/BookShellClient.tsx"]
+  N0 --> N1
+  N2["API: GET /api/slots<br/>src/app/api/slots/route.ts"]
+  N1 --> N2
+  N3["Engine: getAvailableSlotsForDate()<br/>src/lib/booking/slot-engine.ts"]
+  N2 --> N3
+  N4["API: POST /api/bookings<br/>src/app/api/bookings/route.ts"]
+  N3 --> N4
+  N5["DB: Order + OrderItem + SlotHold<br/>prisma/schema.prisma"]
+  N4 --> N5
