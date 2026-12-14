@@ -1,3 +1,4 @@
+import { slotFixture } from "./helpers/slot-fixture";
 import { expect, test, type Page } from "@playwright/test";
 
 async function waitForEntrance(page: Page) {
@@ -11,7 +12,7 @@ for (const width of [1440, 390]) {
     await page.route("**/api/slots*", route => route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ isOpen: true, reason: "OK", remainingQuota: 4, slots: ["07:00"] }),
+      body: JSON.stringify(slotFixture(["07:00"])),
     }));
     await page.goto("/packages");
     await page.getByRole("button", { name: /Tambah ke Keranjang/i }).first().click();
@@ -49,7 +50,7 @@ test("scroll remains available through guest payment and ticket tracking", async
   await page.setViewportSize({ width: 390, height: 800 });
   await page.route("**/api/slots*", route => route.fulfill({
     status: 200, contentType: "application/json",
-    body: JSON.stringify({ isOpen: true, reason: "OK", remainingQuota: 4, slots: ["07:00"] }),
+    body: JSON.stringify(slotFixture(["07:00"])),
   }));
   const ticket = {
     code: "NCHA-SCROLL", customerName: "Local Guest", customerEmail: "guest@example.test", customerPhone: "081234567890",
@@ -77,6 +78,7 @@ test("scroll remains available through guest payment and ticket tracking", async
   await page.locator("#book-name").fill("Local Guest");
   await page.locator("#book-phone").fill("081234567890");
   await page.locator("#book-email").fill("guest@example.test");
+  await page.getByRole("radio", { name: /^07:00 WIB/ }).check();
   await page.getByRole("button", { name: "Lanjut ke Pembayaran" }).click();
   await page.waitForURL("**/guest/payment/NCHA-SCROLL");
   await expect(page.getByRole("heading", { name: "Pembayaran Tiket" })).toBeVisible();

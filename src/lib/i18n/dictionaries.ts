@@ -1,7 +1,10 @@
 import type { Locale } from "@/lib/format";
 import { trackingId, trackingEn, type TrackingDictionary } from "./tracking";
 
+import { bookingScheduleId, bookingScheduleEn, type BookingScheduleDictionary } from "./booking-schedule";
+
 export type Dictionary = {
+  bookingSchedule: BookingScheduleDictionary;
   tracking: TrackingDictionary;
   brand: {
     name: string;
@@ -219,6 +222,7 @@ export type Dictionary = {
 export const dictionaries: Record<Locale, Dictionary> = {
   id: {
     tracking: trackingId,
+    bookingSchedule: bookingScheduleId,
     brand: {
       name: "Make Up by Nicha",
       tagline: "Atelier Tata Rias & Reservasi Jadwal",
@@ -442,6 +446,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
   },
   en: {
     tracking: trackingEn,
+    bookingSchedule: bookingScheduleEn,
     brand: {
       name: "Make Up by Nicha",
       tagline: "Makeup Atelier & Time-Slot Booking",
