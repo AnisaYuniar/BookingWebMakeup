@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { GuestTrackSearch } from "@/components/booking/GuestTicketClient";
+import { TrackSearch } from "@/components/tracking/TrackSearch";
 
 export const metadata: Metadata = { title: "Lacak Tiket" };
 export default function TrackPage() {
-  return <GuestTrackSearch />;
+  return <TrackSearch />;
 }

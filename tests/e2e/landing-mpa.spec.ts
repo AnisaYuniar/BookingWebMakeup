@@ -594,6 +594,16 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     );
     expect(overflow1920).toBe(false);
 
+    // A compact footer can enter the screen below Reach Me; scan its settled colors.
+    const footer = page.locator("footer");
+    if (await footer.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return box.top < window.innerHeight && box.bottom > 0;
+    })) {
+      for (const column of await footer.locator("[data-footer-column]").all()) {
+        await expect(column).toHaveCSS("opacity", "1");
+      }
+    }
     const axeFindMe = await new AxeBuilder({ page }).analyze();
     expect(
       axeFindMe.violations.filter(

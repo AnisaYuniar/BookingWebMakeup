@@ -55,7 +55,9 @@ for (const width of [1440, 390]) {
     await page.getByLabel(/Bukti pembayaran/).setInputFiles({ name: "proof.png", mimeType: "image/png", buffer: Buffer.from("test") });
     await page.getByRole("button", { name: "Kirim Bukti Pembayaran" }).click();
     await page.waitForURL("**/track/NCHA-LOCAL01");
-    await expect(page.getByRole("region", { name: "Ringkasan tiket" })).toContainText("WAITING VERIFICATION");
+    await expect(page.getByRole("heading", { name: "Sedang Diverifikasi", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Ringkasan tiket" })).toContainText("Local Guest");
+    await expect(page.getByRole("list", { name: "Tahapan reservasi" })).toHaveCount(0);
     expect(proofFields).toContain("paymentMethodCode");
     expect(proofFields).toContain("QRIS_STUDIO");
     expect(proofFields).toContain("DP_50");
@@ -87,7 +89,7 @@ test("a code or wrong guest token never opens private ticket details", async ({ 
   });
   const response = await page.goto("/track/NCHA-LOCAL01");
   expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
-  await expect(page.getByText("PENDING PAYMENT")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Menunggu Pembayaran", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Ringkasan tiket" })).toHaveCount(0);
   await expect(page.getByText("Local Guest")).toHaveCount(0);
   await page.goto("/guest/payment/NCHA-LOCAL01?token=wrong-token");

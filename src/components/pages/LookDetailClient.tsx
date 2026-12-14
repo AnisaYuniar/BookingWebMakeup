@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/transitions/TransitionLink";
 import { ArrowLeft, ArrowRight, Plus } from "@phosphor-icons/react";
 import type { LookbookItemData } from "@/data/lookbook";
 import type { ServicePackageData } from "@/data/packages";

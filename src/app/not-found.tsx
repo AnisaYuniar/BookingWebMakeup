@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import Link from "@/components/transitions/TransitionLink";
 import { ArrowLeft, ArrowUpRight } from "@phosphor-icons/react";
 import { useLocale } from "@/lib/i18n/context";
 

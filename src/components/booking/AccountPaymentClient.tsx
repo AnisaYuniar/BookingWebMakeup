@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { usePageTransition } from "@/components/transitions/context";
+
+import Link from "@/components/transitions/TransitionLink";
 import { useRouter } from "next/navigation";
 import { Bank, ClockCounterClockwise, House, ListChecks, ShoppingBagOpen, Ticket } from "@phosphor-icons/react";
 import type { UserProfile } from "@/lib/auth/session";
@@ -18,11 +20,12 @@ export function AccountPaymentClient({ profile, ticket, paymentMethods }: {
   const { locale } = useLocale();
   const id = locale === "id";
   const router = useRouter();
+  const { navigate } = usePageTransition();
   const bookingsHref = "/dashboard?view=bookings";
   async function signOut() {
     const { createClient } = await import("@/utils/supabase/client");
     await createClient().auth.signOut();
-    router.push("/login");
+    await navigate("/login");
     router.refresh();
   }
   return (
@@ -45,7 +48,7 @@ export function AccountPaymentClient({ profile, ticket, paymentMethods }: {
       <div className="mb-7"><p className="font-mono text-[11px] uppercase tracking-widest text-accent">{id ? "Panel klien / Pembayaran" : "Client panel / Payment"}</p><h2 className="mt-2 font-serif text-3xl text-ink">{id ? "Selesaikan Pembayaran" : "Complete Payment"}</h2><Link href={bookingsHref} className="mt-3 inline-block text-sm text-accent underline">{id ? "Kembali ke Booking Saya" : "Back to My Bookings"}</Link></div>
       <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.85fr)] lg:items-start">
         <BookingTicketSummary ticket={ticket} />
-        <section className="rounded-2xl border border-hairline bg-elevated p-5 md:p-7"><PaymentCheckout key={ticket.code} ticket={ticket} methods={paymentMethods} onSuccess={() => { router.push(bookingsHref); router.refresh(); }} /></section>
+        <section className="rounded-2xl border border-hairline bg-elevated p-5 md:p-7"><PaymentCheckout key={ticket.code} ticket={ticket} methods={paymentMethods} onSuccess={() => { void navigate(bookingsHref).then(() => router.refresh()); }} /></section>
       </div>
     </PanelSideNavShell>
   );

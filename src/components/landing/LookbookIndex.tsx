@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/transitions/TransitionLink";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { lookbookItems } from "@/data/lookbook";
 import { formatDuration } from "@/lib/format";

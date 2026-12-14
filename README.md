@@ -62,7 +62,7 @@ npm install -D @types/three
 ```
 
 > [!NOTE]
-> Konfigurasi runtime `GSAP` (`ScrollTrigger`), smooth scroll `Lenis`, dan transisi halaman sudah terhubung otomatis melalui `src/engine/` dan `src/motion/setup.ts`, lalu di-mount oleh `<Motion />` di `src/components/layout/SiteChrome.tsx`. Tidak perlu registrasi manual tambahan setelah `npm install`.
+> Konfigurasi runtime `GSAP` (`ScrollTrigger`), smooth scroll `Lenis`, dan transisi halaman sudah terhubung melalui `PageTransitionProvider` pada root layout. Provider mengoordinasikan siluet N dan entrance konten dari `src/engine/`. Tidak perlu registrasi manual tambahan setelah `npm install`.
 
 ### 3. Konfigurasi Variabel Environment
 
@@ -136,7 +136,10 @@ npx playwright install chromium
 - `src/app/`: Entry point rute `Next.js` App Router (`/`, `/lookbook`, `/lookbook/[slug]`, `/packages`, `/about`, `/book` untuk jadwal, `/track` dan `/track/[code]` untuk pelacakan, `/guest/payment/[code]` untuk pembayaran tamu, `/dashboard/payment/[code]` untuk pembayaran akun, `/login`, `/dashboard`, `/admin/*`), API routes (`/api/bookings`, `/api/bookings/track`, `/api/bookings/proof`, `/api/slots`), Server Actions (`actions/`), metadata SEO (`sitemap.ts`, `robots.ts`, `opengraph-image.tsx`, `icon.svg`), font lokal (`fonts.ts`), dan token responsif (`globals.css`).
 - `src/proxy.ts`: Proteksi rute berbasis role (`CLIENT` / `ADMIN`) untuk `/dashboard` dan `/admin/*`.
 - `src/components/`: Komponen UI terstruktur di bawah `layout/` (navigasi situs dan panel), `cart/` (keranjang), `booking/` (jadwal, ringkasan tiket, formulir pembayaran, dan layout guest), `landing/` (landing), `motion/` (animasi), `pages/` (halaman publik), `user/` (panel klien), dan `admin/` (panel admin).
-- `src/engine/` & `src/motion/`: Lifecycle motion engine `GSAP` + `Lenis` (`env.ts`, `scroll.ts`, `reveal.ts`, `loader.ts`, `interactions.ts`, `transition.ts`, `next.tsx`, `setup.ts`).
+- `src/components/transitions/`: Provider global, `TransitionLink` berbasis `next/link`, dan hook `usePageTransition` untuk navigasi programatis serta intent login.
+- `src/components/tracking/`: Layout tracking mandiri, pencarian kode, status publik, detail privat, perjalanan tiket, motif botanikal, dan stylesheet editorial. Booking tamu dan pembayaran memakai stepper dua langkah; tracking bukan langkah checkout.
+- `src/lib/booking/use-guest-ticket.ts`: Transport tiket bersama untuk tracking dan pembayaran, termasuk token sesi, pembatalan permintaan, serta pembaruan manual. Label tracking dan tujuh status tersedia dalam ID/EN melalui `Dictionary.tracking`.
+- `src/engine/` & `src/motion/`: Lifecycle `GSAP` + `Lenis`, pemuatan aset awal, entrance konten, state machine navigasi, pemetaan judul, dan sapuan satu garis N mengikuti kemiringan Newsreader italic lokal.
 - `src/data/`: Data konten bertipe statis (`site.ts`, `packages.ts`, `lookbook.ts`, `showcase.ts`, `testimonials.ts`, `faq.ts`).
 - `src/lib/`: Utilitas format (`format.ts`), logika & store keranjang `localStorage` (`cart/`), engine slot & tiket (`booking/`), autentikasi & RBAC (`auth/`), klien Supabase (`supabase/`), kamus bilingual `ID/EN` (`i18n/`), dan `ThemeProvider` (`theme/`).
 - `prisma/` & `scripts/`: Skema `schema.prisma`, migrasi SQL `prisma/sql/`, seed dasar `prisma/seed.mjs`, dan seed panel RBAC `scripts/seed-panels.mjs`.

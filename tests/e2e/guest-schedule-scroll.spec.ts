@@ -1,4 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function waitForEntrance(page: Page) {
+  await expect(page.getByTestId("page-transition")).toHaveAttribute("data-phase", "idle");
+  await expect(page.locator("html")).not.toHaveClass(/lenis-stopped/);
+}
 
 for (const width of [1440, 390]) {
   test(`guest can scroll the schedule after cart checkout at ${width}px`, async ({ page }) => {
@@ -29,9 +34,11 @@ test("direct and reloaded guest schedule pages remain scrollable", async ({ page
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/book#schedule");
   await expect(page.getByRole("list", { name: "Tahapan reservasi" })).toBeVisible();
+  await waitForEntrance(page);
   await page.mouse.wheel(0, 600);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await page.reload();
+  await waitForEntrance(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.mouse.wheel(0, 600);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
@@ -73,6 +80,7 @@ test("scroll remains available through guest payment and ticket tracking", async
   await page.getByRole("button", { name: "Lanjut ke Pembayaran" }).click();
   await page.waitForURL("**/guest/payment/NCHA-SCROLL");
   await expect(page.getByRole("heading", { name: "Pembayaran Tiket" })).toBeVisible();
+  await waitForEntrance(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.mouse.wheel(0, 600);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
@@ -80,6 +88,7 @@ test("scroll remains available through guest payment and ticket tracking", async
   await page.getByRole("button", { name: "Kirim Bukti Pembayaran" }).click();
   await page.waitForURL("**/track/NCHA-SCROLL");
   await expect(page.getByRole("heading", { name: "Perjalanan Tiket" })).toBeVisible();
+  await waitForEntrance(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.mouse.wheel(0, 600);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);

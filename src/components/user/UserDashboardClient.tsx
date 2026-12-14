@@ -1,7 +1,9 @@
 "use client";
 
+import { usePageTransition } from "@/components/transitions/context";
+
 import React, { useMemo, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import Link from "@/components/transitions/TransitionLink";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -190,6 +192,7 @@ export function UserDashboardClient({
   packages?: ServicePackageData[];
 }) {
   const router = useRouter();
+  const { navigate } = usePageTransition();
   const { locale } = useLocale();
   const { summary: cartSummary } = useCart();
   const id = locale === "id";
@@ -279,7 +282,7 @@ export function UserDashboardClient({
     const { createClient } = await import("@/utils/supabase/client");
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push("/login");
+    await navigate("/login");
     router.refresh();
   };
 

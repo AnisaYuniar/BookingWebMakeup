@@ -1,6 +1,8 @@
 import type { Locale } from "@/lib/format";
+import { trackingId, trackingEn, type TrackingDictionary } from "./tracking";
 
 export type Dictionary = {
+  tracking: TrackingDictionary;
   brand: {
     name: string;
     tagline: string;
@@ -99,6 +101,12 @@ export type Dictionary = {
     ariaLabel: string;
   };
   footer: {
+    pagesLabel: string;
+    servicesLabel: string;
+    contactLabel: string;
+    galleryLabel: string;
+    artistLabel: string;
+    findMeLabel: string;
     eyebrow: string;
     heading: string;
     hoursLabel: string;
@@ -210,6 +218,7 @@ export type Dictionary = {
 
 export const dictionaries: Record<Locale, Dictionary> = {
   id: {
+    tracking: trackingId,
     brand: {
       name: "Make Up by Nicha",
       tagline: "Atelier Tata Rias & Reservasi Jadwal",
@@ -311,6 +320,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ariaLabel: "Pertanyaan yang sering diajukan tentang layanan Make Up by Nicha",
     },
     footer: {
+      pagesLabel: "Halaman",
+      servicesLabel: "Layanan",
+      contactLabel: "Kontak",
+      galleryLabel: "Galeri",
+      artistLabel: "Artis",
+      findMeLabel: "Temukan Kami",
       eyebrow: "SIAP UNTUK TANGGAL ANDA",
       heading: "Kunci jam sesi Anda hari ini.",
       hoursLabel: "Jam Operasional",
@@ -426,6 +441,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
   },
   en: {
+    tracking: trackingEn,
     brand: {
       name: "Make Up by Nicha",
       tagline: "Makeup Atelier & Time-Slot Booking",
@@ -527,6 +543,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ariaLabel: "Frequently asked questions about Make Up by Nicha services",
     },
     footer: {
+      pagesLabel: "Pages",
+      servicesLabel: "Services",
+      contactLabel: "Contact",
+      galleryLabel: "Gallery",
+      artistLabel: "Artist",
+      findMeLabel: "Find Me",
       eyebrow: "READY WHEN YOUR DATE IS",
       heading: "Reserve your session hour today.",
       hoursLabel: "Atelier Hours",

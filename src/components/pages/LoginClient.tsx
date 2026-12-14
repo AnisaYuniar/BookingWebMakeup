@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useActionState, useState } from "react";
-import Link from "next/link";
+import React, { useActionState, useEffect, useRef, useState } from "react";
+import Link from "@/components/transitions/TransitionLink";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "@phosphor-icons/react";
 import { useLocale } from "@/lib/i18n/context";
 import { signInAction } from "@/app/actions/auth";
 import { getPostLoginPath } from "@/lib/auth/roles";
+import { usePageTransition } from "@/components/transitions/context";
 
 type AuthMode = "signin" | "register";
 
@@ -18,8 +19,13 @@ export function LoginClient({
   authUnavailable?: boolean;
 }) {
   const router = useRouter();
+  const { navigate, beginLogin, cancelLogin } = usePageTransition();
   const { locale, dict } = useLocale();
   const [signInState, signInDispatch, signInPending] = useActionState(signInAction, { error: null });
+  const attemptedState = useRef(signInState);
+  useEffect(() => {
+    if (!signInPending && signInState.error && signInState !== attemptedState.current) void cancelLogin();
+  }, [signInPending, signInState, cancelLogin]);
 
   const [mode, setMode] = useState<AuthMode>("signin");
   const [fullName, setFullName] = useState("");
@@ -90,7 +96,7 @@ export function LoginClient({
                 : "Account created. Redirecting to your panel...",
           });
           redirecting = true;
-          router.replace(getPostLoginPath("CLIENT", nextParam));
+          await navigate(getPostLoginPath("CLIENT", nextParam), { replace: true, intent: "welcome" });
           router.refresh();
         } else {
           setFeedback({
@@ -230,7 +236,7 @@ export function LoginClient({
               </p>
             </div>
 
-            <form action={isRegister ? undefined : signInDispatch} onSubmit={isRegister ? handleSubmit : undefined} className="mt-6 space-y-4">
+            <form action={isRegister ? undefined : signInDispatch} onSubmit={isRegister ? handleSubmit : () => { attemptedState.current = signInState; beginLogin(); }} className="mt-6 space-y-4">
               <input type="hidden" name="next" value={nextPath ?? ""} />
               {(authUnavailable || (!isRegister && signInError)) && (
                 <div role="status" className="rounded-xl border border-accent bg-accent/10 px-4 py-3 text-sm">
