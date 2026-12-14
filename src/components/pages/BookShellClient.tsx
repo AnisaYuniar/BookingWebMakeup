@@ -25,26 +25,9 @@ import {
   computeEffectiveBlockMinutes,
   getBookingDateBounds,
 } from "@/lib/booking/slot-engine";
+import { useBookingSlots } from "@/lib/booking/use-booking-slots";
+import { BookingTimeGrid } from "@/components/booking/BookingTimeGrid";
 import { BookingCalendar } from "@/components/booking/BookingCalendar";
-
-const START_HOURS = [
-  "03:00",
-  "04:00",
-  "05:00",
-  "06:00",
-  "07:00",
-  "08:00",
-  "09:00",
-  "10:00",
-  "11:00",
-  "12:00",
-  "13:00",
-  "14:00",
-  "15:00",
-  "16:00",
-  "17:00",
-  "18:00",
-];
 
 function getDefaultEventDate(): string {
   return getBookingDateBounds().minDate;
@@ -74,22 +57,12 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [eventDate, setEventDate] = useState(getDefaultEventDate);
-  const [startTime, setStartTime] = useState("07:00");
   const [serviceLocation, setServiceLocation] = useState<"STUDIO" | "HOME_SERVICE">("STUDIO");
   const [serviceAddress, setServiceAddress] = useState("");
   const [skinNotes, setSkinNotes] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [availableSlots, setAvailableSlots] = useState<string[]>(START_HOURS);
-  const [isStudioOpen, setIsStudioOpen] = useState(true);
-  const [slotReason, setSlotReason] = useState<
-    "OK" | "OUT_OF_RANGE" | "CLOSED" | "FULL_BOOKED"
-  >("OK");
-  const [remainingQuota, setRemainingQuota] = useState<number>(MAX_DAILY_PEOPLE);
-  const [loadedSlotKey, setLoadedSlotKey] = useState<string | null>(null);
-  const [failedSlotKey, setFailedSlotKey] = useState<string | null>(null);
-  const [slotRetry, setSlotRetry] = useState(0);
   const [refFiles, setRefFiles] = useState<File[]>([]);
   const [refError, setRefError] = useState<string | null>(null);
 
@@ -98,52 +71,9 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
     serviceLocation,
   );
   const requestedPeople = Math.max(1, mainPeopleCount);
-  const currentSlotKey = `${eventDate}:${Math.max(60, estimatedBlockedWithTravel)}:${requestedPeople}`;
-  const slotsLoading = loadedSlotKey !== currentSlotKey;
-  const slotError = failedSlotKey === currentSlotKey;
-
-  useEffect(() => {
-    const duration = Math.max(60, estimatedBlockedWithTravel);
-    const key = `${eventDate}:${duration}:${requestedPeople}`;
-    let cancelled = false;
-    void fetch(
-      `/api/slots?date=${encodeURIComponent(eventDate)}&duration=${duration}&people=${requestedPeople}`,
-    )
-      .then(async (res) => {
-        if (!res.ok) throw new Error("Failed to load slots");
-        return (await res.json()) as {
-          isOpen: boolean;
-          reason?: "OK" | "OUT_OF_RANGE" | "CLOSED" | "FULL_BOOKED";
-          remainingQuota?: number;
-          slots: string[];
-        };
-      })
-      .then((data) => {
-        if (cancelled || !data) return;
-        setFailedSlotKey(null);
-        setIsStudioOpen(data.isOpen);
-        setSlotReason(data.reason ?? "OK");
-        setRemainingQuota(data.remainingQuota ?? MAX_DAILY_PEOPLE);
-        setAvailableSlots(data.slots);
-        setStartTime((prev) =>
-          data.slots.includes(prev) ? prev : (data.slots[0] ?? ""),
-        );
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setFailedSlotKey(key);
-          setAvailableSlots([]);
-          setStartTime("");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadedSlotKey(key);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [eventDate, estimatedBlockedWithTravel, requestedPeople, slotRetry]);
+  const availability = useBookingSlots({ date: eventDate, duration: Math.max(60, estimatedBlockedWithTravel), people: requestedPeople });
+  const { startTime, loading: slotsLoading, error: slotError } = availability;
+  const scheduleLabels = dict.bookingSchedule;
 
   useEffect(() => {
     if (
@@ -210,7 +140,7 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
       return;
     }
 
-    if (slotsLoading || !startTime) {
+    if (slotsLoading || !startTime || !availability.options.some(slot => slot.time === startTime && slot.available)) {
       setSubmitError(
         locale === "id"
           ? "Tidak ada slot jam tersedia pada tanggal tersebut. Pilih tanggal lain."
@@ -263,6 +193,7 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
         error?: string;
       };
       if (!res.ok || !payload.ticket || !payload.checkout?.href) {
+        if (res.status === 409) availability.retry(true);
         setSubmitError(payload.error || (locale === "id"
           ? "Gagal membuat jadwal. Periksa kembali formulir Anda."
           : "Could not submit schedule. Please check your booking details."));
@@ -461,7 +392,7 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
 
         <form
           onSubmit={handleCreateSchedule}
-          className={`border border-hairline bg-elevated p-6 md:p-8 lg:col-span-7 ${variant === "guest" ? "rounded-2xl" : ""}`}
+          className={`border border-hairline bg-elevated p-4 sm:p-6 md:p-8 lg:col-span-7 ${variant === "guest" ? "rounded-2xl" : ""}`}
         >
           <h2 className="text-xl font-medium text-ink">
             {locale === "id" ? "Formulir Pembuatan Jadwal" : "Session Schedule Form"}
@@ -524,81 +455,20 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
             />
           </div>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="book-date"
-                className="block font-mono text-xs uppercase tracking-[0.1em] text-muted"
-              >
-                {locale === "id" ? "Tanggal Acara" : "Event Date"}
-              </label>
-              <input
-                id="book-date"
-                type="date"
-                required
-                min={dateBounds.minDate}
-                max={dateBounds.maxDate}
-                value={eventDate}
-                onChange={(e) => setEventDate(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-xl border border-ink/25 bg-ground px-4 text-sm text-ink"
-              />
-              <BookingCalendar key={eventDate.slice(0, 7)} value={eventDate} min={dateBounds.minDate} max={dateBounds.maxDate} locale={locale} onChange={setEventDate} />
-              {slotError && <div role="alert" className="mt-2 text-xs text-accent">{locale === "id" ? "Gagal memuat jam tersedia." : "Could not load available hours."} <button type="button" onClick={() => setSlotRetry((count) => count + 1)} className="underline">{locale === "id" ? "Coba lagi" : "Retry"}</button></div>}
-              <p className="mt-1 font-mono text-[11px] text-muted">
-                {slotReason === "OUT_OF_RANGE"
-                  ? locale === "id"
-                    ? `Minimal H-1 (${dateBounds.minDate}) s.d. ${dateBounds.maxDate}`
-                    : `Min tomorrow (${dateBounds.minDate}) up to ${dateBounds.maxDate}`
-                  : slotReason === "FULL_BOOKED"
-                    ? locale === "id"
-                      ? `Full Booked (sisa ${remainingQuota}/${MAX_DAILY_PEOPLE} orang)`
-                      : `Full Booked (${remainingQuota}/${MAX_DAILY_PEOPLE} left)`
-                    : locale === "id"
-                      ? `Sisa kuota: ${remainingQuota}/${MAX_DAILY_PEOPLE} orang`
-                      : `Daily quota left: ${remainingQuota}/${MAX_DAILY_PEOPLE}`}
-              </p>
+          <div className="@container mt-6 border-y border-hairline py-6" data-testid="booking-schedule">
+            <input type="hidden" id="book-date" name="eventDate" value={eventDate} />
+            <div className="grid gap-7 @min-[760px]:grid-cols-[1fr_1.1fr]">
+              <div className="min-w-0">
+                <h3 className="mb-4 font-mono text-xs uppercase tracking-[0.1em] text-muted">{scheduleLabels.date}</h3>
+                <BookingCalendar value={eventDate} min={dateBounds.minDate} max={dateBounds.maxDate} locale={locale} onChange={setEventDate} />
+                <p className="mt-4 text-xs leading-relaxed text-muted">{scheduleLabels.range}: {dateBounds.minDate} / {dateBounds.maxDate}</p>
+              </div>
+              <div className="min-w-0">
+                <BookingTimeGrid options={availability.options} value={startTime} onChange={availability.select} loading={slotsLoading} error={slotError} onRetry={() => availability.retry()} labels={scheduleLabels} />
+                {!slotsLoading && !slotError && <p className="mt-4 font-mono text-[11px] text-muted">{scheduleLabels.quota}: {availability.remainingQuota}/{MAX_DAILY_PEOPLE} {scheduleLabels.people}</p>}
+              </div>
             </div>
-
-            <div>
-              <label
-                htmlFor="book-time"
-                className="block font-mono text-xs uppercase tracking-[0.1em] text-muted"
-              >
-                {locale === "id" ? "Jam Mulai" : "Start Time"}
-              </label>
-              <select
-                id="book-time"
-                value={startTime}
-                disabled={slotsLoading || availableSlots.length === 0}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-xl border border-ink/25 bg-ground px-3 text-sm text-ink disabled:opacity-60"
-              >
-                {availableSlots.length === 0 ? (
-                  <option value="">
-                    {slotError
-                      ? locale === "id" ? "Gagal memuat jam" : "Hours unavailable"
-                      : slotReason === "OUT_OF_RANGE"
-                      ? locale === "id"
-                        ? "Di Luar Rentang (H-1..1 Bln)"
-                        : "Out of Booking Window"
-                      : !isStudioOpen
-                        ? locale === "id"
-                          ? "Studio Tutup"
-                          : "Studio Closed"
-                        : locale === "id"
-                          ? "Full Booked (Maks 5 Orang)"
-                          : "Full Booked (Max 5 People)"}
-                  </option>
-                ) : (
-                  availableSlots.map((hour) => (
-                    <option key={hour} value={hour}>
-                      {hour} WIB
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
-
+            <p role="status" className="mt-3 text-sm text-accent">{availability.selectionCleared ? scheduleLabels.selectionCleared : ""}</p>
           </div>
 
           <div className="mt-4">
@@ -713,7 +583,7 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <button
               type="submit"
-              disabled={submitting || items.length === 0 || slotsLoading || slotError || availableSlots.length === 0}
+              disabled={submitting || items.length === 0 || slotsLoading || slotError || !startTime}
               className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-7 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60"
             >
               <CalendarCheck size={17} aria-hidden="true" />

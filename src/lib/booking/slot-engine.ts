@@ -111,28 +111,38 @@ export function computeEffectiveBlockMinutes(
   return makeupDurationMinutes + REST_BREAK_MINUTES + travel;
 }
 
-export function computeAvailableSlots(params: {
+export type SlotUnavailableReason =
+  | "BOOKED" | "BLOCKED" | "INSUFFICIENT_TIME" | "DAILY_QUOTA"
+  | "CLOSED" | "OUT_OF_RANGE" | "PAST";
+
+export type SlotOption = {
+  time: string;
+  available: boolean;
+  reason: SlotUnavailableReason | null;
+};
+
+type SlotEvaluationInput = {
   date: string;
   totalMinutes: number;
   schedule: WorkingScheduleInput | null;
   blockedWindows: IntervalInput[];
   slotHolds: SlotHoldInput[];
   now?: Date;
-}): string[] {
+  remainingQuota?: number;
+  requestedPeople?: number;
+  withinBookingWindow?: boolean;
+};
+
+export function computeSlotOptions(params: SlotEvaluationInput): SlotOption[] {
   const { date, totalMinutes, schedule, blockedWindows, slotHolds } = params;
-  if (!schedule || !schedule.isOpen || totalMinutes <= 0) {
-    return [];
-  }
+  if (!schedule) return [];
 
   const openMinutes = toMinutes(schedule.openTime);
   const closeMinutes = toMinutes(schedule.closeTime);
-  if (openMinutes + totalMinutes > closeMinutes) {
-    return [];
-  }
-
   const nowMs = (params.now ?? new Date()).getTime();
   const activeBusyIntervals = [
     ...blockedWindows.map((b) => ({
+      reason: "BLOCKED" as const,
       startMs: new Date(b.startAt).getTime(),
       endMs: new Date(b.endAt).getTime(),
     })),
@@ -143,33 +153,41 @@ export function computeAvailableSlots(params: {
           (h.lockState === "HELD" && new Date(h.expiresAt).getTime() > nowMs),
       )
       .map((h) => ({
+        reason: "BOOKED" as const,
         startMs: new Date(h.startAt).getTime(),
         endMs: new Date(h.endAt).getTime(),
       })),
   ];
 
   const dayStartMs = new Date(`${date}T00:00:00+07:00`).getTime();
-  const available: string[] = [];
+  const options: SlotOption[] = [];
 
   for (
     let startMin = openMinutes;
-    startMin + totalMinutes <= closeMinutes;
+    startMin < closeMinutes;
     startMin += SLOT_STEP_MINUTES
   ) {
     const startMs = dayStartMs + startMin * 60_000;
     const endMs = startMs + totalMinutes * 60_000;
 
-    if (startMs <= nowMs) continue;
-
-    const overlaps = activeBusyIntervals.some(
+    const overlap = activeBusyIntervals.find(
       (busy) => busy.startMs < endMs && busy.endMs > startMs,
     );
-    if (!overlaps) {
-      available.push(formatMinutes(startMin));
-    }
+    const reason: SlotUnavailableReason | null = params.withinBookingWindow === false
+      ? "OUT_OF_RANGE"
+      : !schedule.isOpen ? "CLOSED"
+      : (params.remainingQuota ?? MAX_DAILY_PEOPLE) < Math.max(1, params.requestedPeople ?? 1) ? "DAILY_QUOTA"
+      : startMs <= nowMs ? "PAST"
+      : totalMinutes <= 0 || startMin + totalMinutes > closeMinutes ? "INSUFFICIENT_TIME"
+      : overlap?.reason ?? null;
+    options.push({ time: formatMinutes(startMin), available: reason === null, reason });
   }
 
-  return available;
+  return options;
+}
+
+export function computeAvailableSlots(params: SlotEvaluationInput): string[] {
+  return computeSlotOptions(params).filter(slot => slot.available).map(slot => slot.time);
 }
 
 export async function expireStaleHolds(): Promise<void> {
@@ -215,8 +233,10 @@ export async function getAvailableSlotsForDate(
   remainingQuota: number;
   maxDailyPeople: number;
   slots: string[];
+  slotOptions: SlotOption[];
 }> {
   const now = new Date();
+  const defaultSchedule = { isOpen: true, openTime: DEFAULT_OPEN_TIME, closeTime: DEFAULT_CLOSE_TIME };
   if (!isDateWithinBookingWindow(date, now)) {
     return {
       isOpen: false,
@@ -224,29 +244,29 @@ export async function getAvailableSlotsForDate(
       remainingQuota: 0,
       maxDailyPeople: MAX_DAILY_PEOPLE,
       slots: [],
+      slotOptions: computeSlotOptions({ date, totalMinutes, schedule: defaultSchedule, blockedWindows: [], slotHolds: [], now, withinBookingWindow: false }),
     };
   }
 
   const supabase = getSupabaseAdmin();
   if (!supabase) {
-    const fallback = computeAvailableSlots({
+    const slotOptions = computeSlotOptions({
       date,
       totalMinutes,
-      schedule: {
-        isOpen: true,
-        openTime: DEFAULT_OPEN_TIME,
-        closeTime: DEFAULT_CLOSE_TIME,
-      },
+      schedule: defaultSchedule,
       blockedWindows: [],
       slotHolds: [],
       now,
+      requestedPeople,
     });
+    const fallback = slotOptions.filter(slot => slot.available).map(slot => slot.time);
     return {
       isOpen: true,
-      reason: "OK",
+      reason: fallback.length ? "OK" : "FULL_BOOKED",
       remainingQuota: MAX_DAILY_PEOPLE,
       maxDailyPeople: MAX_DAILY_PEOPLE,
       slots: fallback,
+      slotOptions,
     };
   }
 
@@ -254,7 +274,7 @@ export async function getAvailableSlotsForDate(
   const dayStartIso = new Date(`${date}T00:00:00+07:00`).toISOString();
   const dayEndIso = new Date(`${date}T23:59:59+07:00`).toISOString();
 
-  const [{ data: schedule }, { data: blocked }, { data: holds }] =
+  const [scheduleResult, blockedResult, holdsResult] =
     await Promise.all([
       supabase
         .from("WorkingSchedule")
@@ -273,6 +293,12 @@ export async function getAvailableSlotsForDate(
         .lt("startAt", dayEndIso)
         .gt("endAt", dayStartIso),
     ]);
+  if (scheduleResult.error || blockedResult.error || holdsResult.error) {
+    throw new Error("Availability storage unavailable");
+  }
+  const schedule = scheduleResult.data;
+  const blocked = blockedResult.data;
+  const holds = holdsResult.data;
 
   const effectiveSchedule: WorkingScheduleInput = schedule ?? {
     isOpen: true,
@@ -287,6 +313,7 @@ export async function getAvailableSlotsForDate(
       remainingQuota: 0,
       maxDailyPeople: MAX_DAILY_PEOPLE,
       slots: [],
+      slotOptions: computeSlotOptions({ date, totalMinutes, schedule: effectiveSchedule, blockedWindows: [], slotHolds: [], now }),
     };
   }
 
@@ -300,13 +327,16 @@ export async function getAvailableSlotsForDate(
   let bookedPeople = 0;
   const activeOrderIds = activeHolds.map((h) => h.orderId);
   if (activeOrderIds.length > 0) {
-    const [{ data: orderItems }, { data: pkgFlags }] = await Promise.all([
+    const [itemsResult, packagesResult] = await Promise.all([
       supabase
         .from("OrderItem")
         .select("packageId, quantity")
         .in("orderId", activeOrderIds),
       supabase.from("ServicePackage").select("id, isAddOn"),
     ]);
+    if (itemsResult.error || packagesResult.error) throw new Error("Availability storage unavailable");
+    const orderItems = itemsResult.data;
+    const pkgFlags = packagesResult.data;
 
     const addOnSet = new Set(
       (pkgFlags ?? []).filter((p) => p.isAddOn).map((p) => p.id),
@@ -319,24 +349,17 @@ export async function getAvailableSlotsForDate(
   }
 
   const remainingQuota = Math.max(0, MAX_DAILY_PEOPLE - bookedPeople);
-  if (remainingQuota === 0 || remainingQuota < Math.max(1, requestedPeople)) {
-    return {
-      isOpen: true,
-      reason: "FULL_BOOKED",
-      remainingQuota,
-      maxDailyPeople: MAX_DAILY_PEOPLE,
-      slots: [],
-    };
-  }
-
-  const slots = computeAvailableSlots({
+  const slotOptions = computeSlotOptions({
     date,
     totalMinutes,
     schedule: effectiveSchedule,
     blockedWindows: (blocked ?? []) as IntervalInput[],
     slotHolds: activeHolds as SlotHoldInput[],
     now,
+    remainingQuota,
+    requestedPeople,
   });
+  const slots = slotOptions.filter(slot => slot.available).map(slot => slot.time);
 
   return {
     isOpen: true,
@@ -344,5 +367,6 @@ export async function getAvailableSlotsForDate(
     remainingQuota,
     maxDailyPeople: MAX_DAILY_PEOPLE,
     slots,
+    slotOptions,
   };
 }

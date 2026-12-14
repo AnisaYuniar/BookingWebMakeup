@@ -1,3 +1,4 @@
+import { slotFixture } from "./helpers/slot-fixture";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -118,10 +119,7 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({
-          isOpen: true,
-          slots: ["07:00", "08:00", "09:00", "10:00"],
-        }),
+        body: JSON.stringify(slotFixture(["07:00", "08:00", "09:00", "10:00"])),
       });
     });
     await page.route("**/api/bookings", async (route) => {
@@ -226,6 +224,7 @@ test.describe("Landing MPA Editorial & Functional Suite", () => {
     await page.fill("#book-name", "Alyssa Putri");
     await page.fill("#book-phone", "085880001993");
     await page.fill("#book-email", "alyssa@example.com");
+    await page.getByRole("radio", { name: /^07:00 WIB/ }).check();
     await page
       .getByRole("button", { name: /Lanjut ke Pembayaran/i })
       .click();

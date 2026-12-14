@@ -144,10 +144,10 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
     const validTarget = new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000)
       .toISOString()
       .slice(0, 10);
-    await page.fill("#book-date", validTarget);
-    await expect(page.locator("#book-time option").first()).not.toHaveText(
-      /Full Booked|Studio Tutup|Di Luar Rentang/,
-    );
+    const selectedMonth = (await page.locator("#book-date").inputValue()).slice(0, 7);
+    if (selectedMonth !== validTarget.slice(0, 7)) await page.getByRole("button", { name: "Bulan berikutnya" }).click();
+    await page.locator(`button[data-date="${validTarget}"]`).click();
+    await page.getByRole("radio").and(page.locator(':enabled')).first().check();
     await page.locator("#book-references").setInputFiles(sampleImage);
     await page.getByRole("button", { name: /Lanjut ke Pembayaran|Continue to Payment/i }).click();
     await page.getByRole("button", { name: /DP 50%|50% Deposit/i }).click();

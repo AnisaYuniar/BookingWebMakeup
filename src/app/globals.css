@@ -575,3 +575,10 @@ button:focus-visible > .btn-roll > span + span {
     visibility: hidden;
   }
 }
+
+/* Disabled times stay visible and legible in both palettes. */
+.booking-time-option[data-unavailable="true"] {
+  background: color-mix(in srgb, var(--bg-ground), var(--ink-muted) 16%);
+  color: var(--ink-muted);
+  filter: grayscale(1);
+}

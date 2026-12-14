@@ -1,3 +1,4 @@
+import { slotFixture } from "./helpers/slot-fixture";
 import { expect, test } from "@playwright/test";
 
 for (const width of [1440, 390]) {
@@ -8,7 +9,7 @@ for (const width of [1440, 390]) {
     });
     await page.route("**/api/slots*", route => route.fulfill({
       status: 200, contentType: "application/json",
-      body: JSON.stringify({ isOpen: true, reason: "OK", remainingQuota: 4, slots: ["07:00", "08:00"] }),
+      body: JSON.stringify(slotFixture(["07:00", "08:00"])),
     }));
     const ticket = {
       code: "NCHA-LOCAL01", customerName: "Local Guest", customerEmail: "guest@example.test", customerPhone: "081234567890",
@@ -44,6 +45,7 @@ for (const width of [1440, 390]) {
     await page.locator("#book-name").fill("Local Guest");
     await page.locator("#book-phone").fill("081234567890");
     await page.locator("#book-email").fill("guest@example.test");
+    await page.getByRole("radio", { name: /^07:00 WIB/ }).check();
     await page.getByRole("button", { name: "Lanjut ke Pembayaran" }).click();
     await page.waitForURL("**/guest/payment/NCHA-LOCAL01");
     await expect(page.getByRole("region", { name: "Ringkasan tiket" })).toContainText("Local Guest");
@@ -67,12 +69,13 @@ for (const width of [1440, 390]) {
 
 test("a claimed slot leaves the guest on schedule", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("nicha-cart", JSON.stringify([{ packageId: "pkg-graduation", quantity: 1 }])));
-  await page.route("**/api/slots*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ isOpen: true, slots: ["07:00"] }) }));
+  await page.route("**/api/slots*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(slotFixture(["07:00"])) }));
   await page.route("**/api/bookings", route => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "Jam tersebut sudah terisi" }) }));
   await page.goto("/book");
   await page.locator("#book-name").fill("Local Guest");
   await page.locator("#book-phone").fill("081234567890");
   await page.locator("#book-email").fill("guest@example.test");
+  await page.getByRole("radio", { name: /^07:00 WIB/ }).check();
   await page.getByRole("button", { name: "Lanjut ke Pembayaran" }).click();
   await expect(page.getByText("Jam tersebut sudah terisi")).toBeVisible();
   await expect(page.locator("#book-name")).toBeVisible();
@@ -128,7 +131,7 @@ test("an old payment bookmark forwards to the guest payment page", async ({ page
 });
 
 test("an empty cart cannot create a booking and the calendar updates the date", async ({ page }) => {
-  await page.route("**/api/slots*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ isOpen: true, slots: ["07:00"] }) }));
+  await page.route("**/api/slots*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(slotFixture(["07:00"])) }));
   await page.goto("/book");
   await expect(page.getByRole("button", { name: "Lanjut ke Pembayaran" })).toBeDisabled();
   const calendar = page.getByRole("group", { name: "Kalender tanggal acara" });
@@ -136,7 +139,7 @@ test("an empty cart cannot create a booking and the calendar updates the date", 
   const nextMonth = calendar.getByRole("button", { name: "Bulan berikutnya" });
   if (await nextMonth.isEnabled()) {
     await nextMonth.click();
-    await calendar.getByRole("button", { name: "1", exact: true }).click();
+    await calendar.locator('button[data-date$="-01"]').click();
     expect((await page.locator("#book-date").inputValue()).slice(0, 7)).not.toBe(firstDate.slice(0, 7));
   } else {
     await calendar.locator('button[aria-pressed="false"]:not([disabled])').last().click();

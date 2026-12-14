@@ -23,15 +23,16 @@ export async function GET(request: Request) {
     );
   }
 
-  const result = await getAvailableSlotsForDate(
-    parsed.data.date,
-    parsed.data.duration,
-    parsed.data.people,
-  );
-
-  return NextResponse.json({
-    date: parsed.data.date,
-    duration: parsed.data.duration,
-    ...result,
-  });
+  try {
+    const result = await getAvailableSlotsForDate(
+      parsed.data.date, parsed.data.duration, parsed.data.people,
+    );
+    return NextResponse.json({ date: parsed.data.date, duration: parsed.data.duration, ...result }, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch {
+    return NextResponse.json({ error: "Availability is temporarily unavailable" }, {
+      status: 503, headers: { "Cache-Control": "no-store" },
+    });
+  }
 }

@@ -196,6 +196,14 @@ Setiap section menggunakan keluarga tata letak berbeda (maksimal 1 kali kemuncul
 
 ---
 
+## Pemilih Jadwal Book Session
+
+- Booking tamu dan akun memakai `BookingCalendar` dan `BookingTimeGrid`, tanpa input tanggal native maupun dropdown jam. Kalender bulanan selalu terlihat, dengan tanggal terpilih burgundy, navigasi keyboard, dan batas H+1 hingga satu bulan berdasarkan WIB.
+- Bagian jadwal memakai container query: kalender dan jam berdampingan mulai lebar konten 760 px, lalu bertumpuk di bawahnya. Tombol jam minimal 76 px tinggi; kalender memakai target tinggi 44 px dan padding formulir mobile 16 px.
+- Semua kandidat jam 30 menit sepanjang jam operasional tetap tampil. Jam tidak tersedia berwarna abu-abu dengan alasan tertulis, tanpa bergantung pada warna atau hover. Jam yang tidak menyisakan durasi cukup tetap terlihat.
+- Jam harus dipilih secara eksplisit. Perubahan jadwal, paket, kuantitas atau lokasi memvalidasi ulang pilihan; pilihan yang tidak valid dikosongkan dengan pemberitahuan. Selama memuat atau gagal mengambil data, pengguna tidak dapat melanjutkan.
+- `useBookingSlots` membatalkan permintaan lama dan menangani retry serta konflik booking. API `/api/slots` menambahkan `slotOptions` dengan waktu, ketersediaan dan alasan publik; `slots` tetap berisi jam tersedia untuk validasi server. Detail pemesan tidak dikirim. Label tersedia melalui `Dictionary.bookingSchedule` dalam ID/EN.
+
 ## 6. Design Verification Checklist
 
 1. Seluruh teks, label form, placeholder, tombol, dan status di kedua mode (`light` & `dark`) memenuhi rasio kontras WCAG AA (`>= 4.5:1`).
