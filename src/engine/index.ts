@@ -1,15 +1,12 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { initScroll, resetScroll, startScroll, stopScroll } from "./scroll";
+import { initScroll, resetScroll, startScroll } from "./scroll";
 import { initReveals } from "./reveal";
 import { initCursor, initMagnetic } from "./interactions";
-import { runLoader } from "./loader";
-import { playEnter, playLeave } from "./transition";
 import { prefersReducedMotion } from "./env";
+import { isStandaloneRoute } from "@/lib/standalone-route";
 
 export { onScroll, scrollState, scrollToTarget, stopScroll, startScroll } from "./scroll";
-export { clearCurtain, setTransition } from "./transition";
-export { setLoaderFormat, setLoaderExit } from "./loader";
 export { ease, isTouch, isMobile, prefersReducedMotion } from "./env";
 
 export type PageFn = (page: { intro: gsap.core.Timeline; path: string }) => void | (() => void);
@@ -19,8 +16,10 @@ let ctx: gsap.Context | null = null;
 let intro: gsap.core.Timeline | null = null;
 let ready = false;
 let booted = false;
+let disposeCursor: (() => void) | undefined;
 
 export const isPageReady = () => ready;
+export const suspendPage = () => { ready = false; };
 
 export function onPage(fn: PageFn) {
   pageFns.add(fn);
@@ -49,46 +48,43 @@ function initPage() {
   document.getElementById("cursor")?.classList.remove("is-active");
   ctx = gsap.context(() => {
     intro = initReveals(document);
-    initMagnetic(document);
+    const disposeMagnetic = initMagnetic(document);
+    if (disposeMagnetic) cleanups.push(disposeMagnetic);
   });
   ready = true;
   pageFns.forEach(runPageFn);
   requestAnimationFrame(() => ScrollTrigger.refresh());
 }
 
-export async function boot(setup?: () => void) {
-  if (booted) return;
-  booted = true;
+export function preparePage({ scrollTop = false, restoreTop }: { scrollTop?: boolean; restoreTop?: number } = {}) {
+  cleanup();
   syncFlags();
-  initScroll();
-  initCursor();
-  setup?.();
-  stopScroll();
-  initPage();
-  await runLoader();
-  startScroll();
-  intro?.play();
-}
-
-export async function leave() {
-  stopScroll();
-  await playLeave();
+  if (!booted) {
+    booted = true;
+    initScroll();
+  }
+  if (scrollTop || restoreTop !== undefined) resetScroll(restoreTop ?? 0);
+  if (scrollTop && window.location.hash) {
+    const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    if (target) resetScroll(window.scrollY + target.getBoundingClientRect().top);
+  }
+  if (!isStandaloneRoute(window.location.pathname)) {
+    disposeCursor = initCursor();
+    initPage();
+  }
 }
 
 export function cleanup() {
-  if (!ready) return;
+  disposeCursor?.();
+  disposeCursor = undefined;
   ready = false;
   cleanups.splice(0).forEach((fn) => fn());
   ctx?.revert();
   ctx = null;
+  intro = null;
 }
 
-export async function enter({ transition = true, scrollTop = true } = {}) {
-  if (!booted) return;
-  cleanup();
-  if (scrollTop) resetScroll();
-  initPage();
-  if (transition) await playEnter();
+export function playPageIntro() {
   startScroll();
   intro?.play();
 }

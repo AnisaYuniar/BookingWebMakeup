@@ -1,9 +1,11 @@
 "use client";
 
+import { usePageTransition } from "@/components/transitions/context";
+
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./panel.css";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/transitions/TransitionLink";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight, GlobeHemisphereWest, List, Moon, SignOut, Sun, X,
@@ -27,6 +29,7 @@ export function PanelShell({ profile, panel, links, activeHref, children }: Prop
   const { locale, toggleLocale } = useLocale();
   const { theme, toggleTheme } = useTheme();
   const router = useRouter();
+  const { navigate } = usePageTransition();
   const drawer = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const id = locale === "id";
@@ -49,7 +52,7 @@ export function PanelShell({ profile, panel, links, activeHref, children }: Prop
   async function signOut() {
     const { createClient } = await import("@/utils/supabase/client");
     await createClient().auth.signOut();
-    router.push("/login");
+    await navigate("/login");
     router.refresh();
   }
 

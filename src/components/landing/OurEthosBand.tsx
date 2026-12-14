@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef } from "react";
 import Image from "next/image";
-import { prefersReducedMotion } from "@/engine";
+import { gsap } from "gsap";
+import { useGSAP } from "@gsap/react";
 import { useLocale } from "@/lib/i18n/context";
+
+gsap.registerPlugin(useGSAP);
 
 type InlineQuoteImage = {
   id: string;
@@ -54,9 +57,7 @@ type BreathingStep = {
   delayMs: number;
 };
 
-// Video 1 (Noho) single-chip asynchronous breathing choreography:
-// 2-3 square tiles stay open while strictly ONE tile closes or pops open per beat,
-// smoothly gliding the words on that line outward/inward with spring-like poise.
+// Close or open one photo per beat so only its surrounding words move.
 const BREATHING_STEPS: readonly BreathingStep[] = [
   { mask: [true, true, true, false], delayMs: 1100 },
   { mask: [true, true, false, false], delayMs: 740 },
@@ -78,42 +79,100 @@ const ALL_OPEN: readonly [boolean, boolean, boolean, boolean] = [
 export function OurEthosBand() {
   const { locale, dict } = useLocale();
   const sectionRef = useRef<HTMLElement | null>(null);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [inView, setInView] = useState(false);
-  const [reduced, setReduced] = useState(false);
+  const hasRevealed = useRef(false);
 
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      void Promise.resolve().then(() => setReduced(true));
-      return;
-    }
+  useGSAP(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const heading = section.querySelector("h2")!;
+    const lines = section.querySelectorAll<HTMLElement>("[data-ethos-line]");
+    const chips = Array.from(section.querySelectorAll<HTMLElement>("[data-ethos-chip]"));
+    const media = gsap.matchMedia();
 
-    const el = sectionRef.current;
-    if (!el) return;
+    media.add({ all: "(min-width: 0px)", reduced: "(prefers-reduced-motion: reduce)" }, (context) => {
+      chips.forEach((chip) => { chip.dataset.open = "true"; });
+      gsap.set(chips, { width: "0.94em", marginLeft: "0.17em", marginRight: "0.17em", opacity: 1 });
+      gsap.set(chips.map((chip) => chip.firstElementChild), { scale: 1 });
+      section.dataset.ethosPlaying = "false";
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setInView(entries.some((entry) => entry.isIntersecting));
-      },
-      { threshold: 0.12 },
-    );
+      if (context.conditions?.reduced) {
+        gsap.set(lines, { yPercent: 0 });
+        section.dataset.ethosState = "static";
+        return;
+      }
 
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+      let visible = false;
+      const breathing = gsap.timeline({ paused: true, repeat: -1 });
+      let previous = ALL_OPEN;
+      for (const step of BREATHING_STEPS) {
+        const at = breathing.duration() + step.delayMs / 1000;
+        step.mask.forEach((open, index) => {
+          if (open === previous[index]) return;
+          const chip = chips[index];
+          breathing.to(chip, {
+            width: open ? "0.94em" : "0em",
+            marginLeft: open ? "0.17em" : "0.06em",
+            marginRight: open ? "0.17em" : "0.06em",
+            opacity: open ? 1 : 0,
+            duration: 0.52,
+            ease: "power3.out",
+            onStart: () => { chip.dataset.open = String(open); },
+          }, at).to(chip.firstElementChild, {
+            scale: open ? 1 : 0.58,
+            duration: 0.52,
+            ease: "power3.out",
+          }, at);
+        });
+        previous = step.mask;
+      }
 
-  useEffect(() => {
-    if (!inView || reduced) return;
+      const reveal = gsap.fromTo(lines, { yPercent: 110 }, {
+        yPercent: 0,
+        duration: 0.8,
+        stagger: 0.09,
+        ease: "power3.out",
+        paused: true,
+        onComplete: () => {
+          hasRevealed.current = true;
+          section.dataset.ethosState = "revealed";
+          syncPlayback();
+        },
+      });
 
-    const current = BREATHING_STEPS[stepIndex];
-    const timer = window.setTimeout(() => {
-      setStepIndex((prev) => (prev + 1) % BREATHING_STEPS.length);
-    }, current.delayMs);
+      const syncPlayback = () => {
+        const playing = visible && !document.hidden;
+        section.dataset.ethosPlaying = String(playing);
+        if (!playing) {
+          reveal.pause();
+          breathing.pause();
+        } else if (hasRevealed.current) {
+          breathing.play();
+        } else {
+          section.dataset.ethosState = "revealing";
+          reveal.play();
+        }
+      };
 
-    return () => window.clearTimeout(timer);
-  }, [inView, reduced, stepIndex]);
+      if (hasRevealed.current) {
+        reveal.progress(1).pause();
+        section.dataset.ethosState = "revealed";
+      } else {
+        section.dataset.ethosState = "ready";
+      }
+      const observer = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        syncPlayback();
+      }, { threshold: 0.12 });
+      observer.observe(heading);
+      document.addEventListener("visibilitychange", syncPlayback);
+      return () => {
+        observer.disconnect();
+        document.removeEventListener("visibilitychange", syncPlayback);
+      };
+    });
+    return () => media.revert();
+  }, { scope: sectionRef, dependencies: [locale], revertOnUpdate: true });
 
-  const activeMask = reduced ? ALL_OPEN : BREATHING_STEPS[stepIndex].mask;
   const lines = dict.ethosSection.quoteLines;
 
   return (
@@ -127,36 +186,29 @@ export function OurEthosBand() {
         <h2 className="mx-auto font-sans text-[clamp(1.65rem,0.9rem+3.1vw,4.65rem)] font-medium leading-[1.12] tracking-[-0.035em] text-ink">
           {lines.map(([before, after], idx) => {
             const img = QUOTE_IMAGES[idx];
-            const isOpen = activeMask[idx];
             const alt = locale === "id" ? img.altId : img.altEn;
 
             return (
-              <span key={img.id} className="block md:whitespace-nowrap">
-                <span>{before}</span>
-                <span
-                  data-ethos-chip={idx}
-                  data-open={isOpen ? "true" : "false"}
-                  className={`inline-flex h-[0.92em] align-[-0.13em] items-center justify-center overflow-hidden rounded-[4px] ${img.tintClass} transition-[width,margin,opacity] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isOpen
-                      ? "mx-[0.17em] w-[0.94em] opacity-100"
-                      : "mx-[0.06em] w-0 opacity-0"
-                  }`}
-                >
+              <span key={img.id} className="ethos-line-mask">
+                <span data-ethos-line className="block md:whitespace-nowrap">
+                  <span>{before}</span>
                   <span
-                    className={`relative block h-[0.92em] w-[0.94em] shrink-0 transition-transform duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      isOpen ? "scale-100" : "scale-[0.58]"
-                    }`}
+                    data-ethos-chip={idx}
+                    data-open="true"
+                    className={`mx-[0.17em] inline-flex h-[0.92em] w-[0.94em] align-[-0.13em] items-center justify-center overflow-hidden rounded-[4px] ${img.tintClass}`}
                   >
-                    <Image
-                      src={img.src}
-                      alt={alt}
-                      fill
-                      sizes="110px"
-                      className="object-cover object-top"
-                    />
+                    <span className="relative block h-[0.92em] w-[0.94em] shrink-0">
+                      <Image
+                        src={img.src}
+                        alt={alt}
+                        fill
+                        sizes="110px"
+                        className="object-cover object-top"
+                      />
+                    </span>
                   </span>
+                  <span>{after}</span>
                 </span>
-                <span>{after}</span>
               </span>
             );
           })}

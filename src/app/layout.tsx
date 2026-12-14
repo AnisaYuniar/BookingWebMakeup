@@ -6,6 +6,7 @@ import { LocaleProvider } from "@/lib/i18n/context";
 import { CartProvider } from "@/lib/cart/cart-store";
 import { AuthProvider } from "@/lib/auth/auth-context";
 import { SiteChrome } from "@/components/layout/SiteChrome";
+import { PageTransitionProvider } from "@/components/transitions/PageTransitionProvider";
 import { site } from "@/data/site";
 
 export const metadata: Metadata = {
@@ -88,7 +89,7 @@ export default function RootLayout({
           <LocaleProvider>
             <AuthProvider>
               <CartProvider>
-                <SiteChrome>{children}</SiteChrome>
+                <PageTransitionProvider><SiteChrome>{children}</SiteChrome></PageTransitionProvider>
               </CartProvider>
             </AuthProvider>
           </LocaleProvider>

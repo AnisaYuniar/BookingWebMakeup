@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { GuestTicketClient } from "@/components/booking/GuestTicketClient";
+import { GuestPaymentClient } from "@/components/booking/GuestPaymentClient";
 import { getAccountTicketDestination } from "@/lib/booking/guest-redirect";
 import { getActivePaymentMethods } from "@/lib/booking/payment-methods";
 
@@ -13,5 +13,5 @@ export default async function GuestPaymentPage({ params }: { params: Promise<{ c
   const accountDestination = await getAccountTicketDestination(normalized);
   if (accountDestination) redirect(accountDestination);
   const paymentMethods = await getActivePaymentMethods().catch(() => []);
-  return <GuestTicketClient code={normalized} mode="payment" paymentMethods={paymentMethods} />;
+  return <GuestPaymentClient code={normalized} paymentMethods={paymentMethods} />;
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageTransition } from "@/components/transitions/context";
+
 import React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -68,6 +70,7 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { navigate } = usePageTransition();
   const { locale } = useLocale();
   const id = locale === "id";
 
@@ -75,7 +78,7 @@ export function AdminShell({
     const { createClient } = await import("@/utils/supabase/client");
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push("/login");
+    await navigate("/login");
     router.refresh();
   };
 

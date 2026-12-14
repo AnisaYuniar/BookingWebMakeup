@@ -17,8 +17,6 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
     await page.click('button[type="submit"]');
 
     await page.waitForURL("**/dashboard", { timeout: 20_000 });
-    await expect(page.getByText("NCHA-SEED01")).toBeVisible();
-    await expect(page.getByText("NCHA-SEED03")).toBeVisible();
     await expect(page.getByText("NCHA-SEED09")).toBeVisible();
     await expect(page.getByText("NCHA-SEED08")).toHaveCount(0);
 
@@ -26,6 +24,13 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
     await expect(
       sidebar.getByRole("link", { name: /Ringkasan & Progres/ }),
     ).toHaveAttribute("aria-current", "page");
+
+    // Expired seed holds belong in history rather than the active-ticket overview.
+    await sidebar.getByRole("link", { name: /Riwayat/ }).click();
+    await expect(page.getByText("NCHA-SEED01")).toBeVisible();
+    await expect(page.getByText("NCHA-SEED03")).toBeVisible();
+    await expect(page.getByText("NCHA-SEED08")).toHaveCount(0);
+    await sidebar.getByRole("link", { name: /Ringkasan & Progres/ }).click();
 
     // Book button navigates to in-dashboard Package List with Cart Order & Subtotal
     await page.getByTestId("dashboard-book-packages").click();
@@ -95,7 +100,7 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
     await expect(page.getByText("NCHA-SEED02")).toBeVisible();
     await expect(page.getByText("NCHA-SEED08")).toBeVisible();
 
-    await page.getByRole("link", { name: /Jam & Blokir|Hours & Blocks|Jadwal|Schedule/i }).click();
+    await page.getByRole("link", { name: /Jam & Blokir Tanggal|Hours & Blocks/i }).click();
     await page.waitForURL("**/admin/schedule");
     await expect(page.getByText("Cuti Acara Keluarga (Seed Demo)")).toBeVisible();
 

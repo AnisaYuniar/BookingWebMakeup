@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/transitions/TransitionLink";
 import { ArrowRight, Plus, X } from "@phosphor-icons/react";
 import { gsap } from "gsap";
 import { servicePackages, type ServicePackageData } from "@/data/packages";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/transitions/TransitionLink";
 import { ArrowRight, CalendarBlank } from "@phosphor-icons/react";
 import { useLocale } from "@/lib/i18n/context";
 import { formatIdr } from "@/lib/format";

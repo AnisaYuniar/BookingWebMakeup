@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/transitions/TransitionLink";
+import { usePageTransition } from "@/components/transitions/context";
 import {
   ArrowLeft,
   CalendarCheck,
@@ -52,7 +52,7 @@ function getDefaultEventDate(): string {
 
 export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
   const { locale, dict } = useLocale();
-  const router = useRouter();
+  const { navigate } = usePageTransition();
   const { items, summary, addPackage, updateQuantity, removePackage, clearCart } = useCart();
 
   const packageMap = useMemo(
@@ -269,7 +269,7 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
         return;
       }
       clearCart();
-      router.push(payload.checkout.href);
+      void navigate(payload.checkout.href);
     } catch {
       setSubmitError(
         locale === "id"

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import Link from "@/components/transitions/TransitionLink";
 import { ArrowUpRight, Plus } from "@phosphor-icons/react";
 import { servicePackages } from "@/data/packages";
 import { formatDuration, formatIdr } from "@/lib/format";

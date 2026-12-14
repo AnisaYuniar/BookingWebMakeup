@@ -58,13 +58,13 @@ export const scrollState = () => state;
 export const stopScroll = () => lenis?.stop();
 export const startScroll = () => lenis?.start();
 
-export function resetScroll() {
+export function resetScroll(top = 0) {
   if (lenis) {
-    lenis.scrollTo(0, { immediate: true, force: true });
+    lenis.scrollTo(top, { immediate: true, force: true });
   } else if (typeof window !== "undefined") {
-    window.scrollTo(0, 0);
+    window.scrollTo(0, top);
   }
-  state.y = 0;
+  state.y = top;
   state.velocity = 0;
   state.progress = 0;
 }

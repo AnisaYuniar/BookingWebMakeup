@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/transitions/TransitionLink";
 import { ArrowRight } from "@phosphor-icons/react";
 import { gsap } from "gsap";
 import { ease, isTouch, prefersReducedMotion } from "@/engine";

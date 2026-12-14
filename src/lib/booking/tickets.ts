@@ -3,7 +3,9 @@ export type BookingStatus =
   | "WAITING_VERIFICATION"
   | "PAYMENT_REJECTED"
   | "VERIFIED_PAID"
-  | "COMPLETED";
+  | "COMPLETED"
+  | "CANCELLED"
+  | "EXPIRED";
 
 export type TicketLineItem = {
   packageId: string;

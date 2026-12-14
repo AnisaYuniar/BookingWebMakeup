@@ -2,8 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/transitions/TransitionLink";
+import { usePageTransition } from "@/components/transitions/context";
 import gsap from "gsap";
 import { ArrowLeft, ArrowRight, CaretDown, X } from "@phosphor-icons/react";
 import { lookbookItems, type LookbookItemData } from "@/data/lookbook";
@@ -37,7 +37,7 @@ const MAX_PAN_X = 140;
 const DRAG_THRESHOLD_PX = 6;
 
 export function LookbookCatalogClient() {
-  const router = useRouter();
+  const { navigate } = usePageTransition();
   const { locale, dict } = useLocale();
   const { addPackage } = useCart();
 
@@ -438,7 +438,7 @@ export function LookbookCatalogClient() {
     if (!activePackage) return;
     addPackage(activePackage.id, false);
     setActiveLookId(null);
-    router.push("/book#schedule");
+    void navigate("/book#schedule");
   };
 
   const activeFilterDisplay =

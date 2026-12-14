@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { GuestTicketClient } from "@/components/booking/GuestTicketClient";
+import { TrackDetail } from "@/components/tracking/TrackDetail";
 import { getAccountTicketDestination } from "@/lib/booking/guest-redirect";
 
 export const metadata: Metadata = { title: "Status Tiket" };
@@ -11,5 +11,5 @@ export default async function TrackCodePage({ params }: { params: Promise<{ code
   const normalized = code.trim().toUpperCase();
   const accountDestination = await getAccountTicketDestination(normalized);
   if (accountDestination) redirect(accountDestination);
-  return <GuestTicketClient code={normalized} mode="track" />;
+  return <TrackDetail code={normalized} />;
 }

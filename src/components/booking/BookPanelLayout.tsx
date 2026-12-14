@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/transitions/TransitionLink";
 import { CalendarCheck, House, List, ShoppingBag, Ticket, UserCircle, X } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLocale } from "@/lib/i18n/context";

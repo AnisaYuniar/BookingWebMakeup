@@ -65,8 +65,8 @@ Catatan kalibrasi: Seluruh nilai hex diisolasi di `src/app/globals.css` agar sia
 
 ### 2.2 Typography Scale & Families
 
-- **Display & UI Sans (`--font-sans`):** `Switzer` (Fontshare, self-hosted via `next/font/local`, bobot `400`, `500`, `600`). Seluruh headline, subheading, navigasi, tombol, dan paragraf memakai keluarga ini. Penekanan kata dalam headline memakai **italic atau weight** dari `Switzer`, bukan mencampur serif di tengah kalimat.
-- **Editorial Quote Accent (`--font-serif`):** `Newsreader` (Google `next/font/google`, *italic* `400`) khusus hanya untuk kutipan testimoni klien atau catatan kurator kecil.
+- **Display & UI Sans (`--font-sans`):** `Switzer` (Fontshare, self-hosted via `next/font/local`, bobot `400`, `500`, `600`). Headline, subheading, navigasi utama, tombol, dan paragraf memakai keluarga ini. Penekanan kata dalam headline memakai **italic atau weight** dari `Switzer`, bukan mencampur serif di tengah kalimat.
+- **Editorial Accent (`--font-serif`):** `Newsreader` (self-hosted via `next/font/local`, normal dan *italic* `400`) untuk kutipan testimoni, catatan kurator, serta navigasi besar dan wordmark botanikal pada footer.
 - **Metadata & Tabular Figures (`--font-mono`):** `Geist Mono` (`next/font/google`) dengan `font-variant-numeric: tabular-nums` khusus untuk kode tiket (`NCHA-XXXXXX`), jam slot (`05:30 - 08:00`), durasi (`120 min`), dan nominal `IDR`.
 
 ```css
@@ -142,10 +142,10 @@ Setiap section menggunakan keluarga tata letak berbeda (maksimal 1 kali kemuncul
 | 5. TESTIMONIALS BAND (Newsreader Italic Snippets <= 3 lines + Photo)  |
 | Foto avatar nyata + kutipan singkat (nama + acara + tahun)            |
 +-----------------------------------------------------------------------+
-| 6. FOOTER AS FINALE (Full-Width Blush/Noir Composition)              |
-| Eyebrow (3/3): READY WHEN YOUR DATE IS                                |
-| Giant CTA Link: Reservasi Jadwal / Book Session                       |
-| Colophon, Studio Hours, Legal & Track Ticket Link                     |
+| 6. FOOTER AS FINALE (Burgundy + Beige + Botanical Blush)              |
+| Navigasi Newsreader besar | Empat layanan | Lokasi, jam & kontak      |
+| NICHA: wordmark Newsreader bermotif botanikal selebar kontainer       |
+| Copyright | [Reservasi Jadwal] [Lacak Tiket] | Colophon                |
 +-----------------------------------------------------------------------+
 ```
 
@@ -160,17 +160,33 @@ Setiap section menggunakan keluarga tata letak berbeda (maksimal 1 kali kemuncul
 ## 5. Visual Effects, Motion & Three.js Contract (`visual_effects`)
 
 ### 5.1 Motion Language (*Sweep & Settle*)
-- **Custom Ease Utama:** `CustomEase.create('sweep', 'M0,0 C0.22,1 0.36,1 1,1')` (`power3.out` family) untuk semua reveal teks, tirai transisi, dan panel slide.
+
+- **Our Ethos (referensi video 1):** empat baris Switzer masuk dari bawah dalam masker masing-masing, durasi `800ms`, stagger `90ms`, easing `power3.out`, sekali saat masuk viewport. Setelah reveal selesai, empat foto inline bergantian membuka/menutup dengan transisi `520ms` yang menggeser kata secara alami. Siklus berhenti sementara ketika teks keluar viewport atau tab tidak aktif. Baris dapat membungkus pada mobile tanpa memotong kata maupun foto.
+- **Footer rapat (referensi video terbaru):** latar memakai `ethos`, teks memakai `ethos-fg`, dan motif botanikal SVG orisinal memakai blush dengan adaptasi tema gelap. Tanpa baris eyebrow atau ajakan tambahan di atas kolom. Padding atas `24px - 28px`, label ke isi `16px`, kolom ke wordmark `16px`, navigasi `clamp(40px, 4vw, 64px)`, dan kontak `13px`. Tinggi target `760px - 830px` pada viewport `1440 x 900`. Tanpa subjudul merek di bawah wordmark; copyright, dua tombol, dan colophon sejajar pada satu baris bawah desktop. Mobile menumpuk kolom dan tombol dengan jarak `24px - 28px`, tinggi tombol minimal `44px`, serta ruang bawah `72px - 80px` untuk kontrol mengambang. Kalimat pengantar tiket terpisah dari label tombol.
+- **Footer reveal dan stagger:** slot mempertahankan tinggi footer penuh dalam alur dokumen. Pada desktop minimal `1024px`, sebuah jendela dengan `overflow: hidden` mengikuti batas bawah FAQ saat scroll, sementara seluruh footer tertahan di belakangnya. Posisi atas footer adalah nilai terbesar antara tinggi navigasi dan tinggi viewport dikurangi tinggi footer. Setelah batas FAQ mencapai posisi tersebut, footer kembali ke alur biasa; footer yang lebih tinggi dari layar tetap aktif dan seluruh kontennya dapat digulir. Mobile dan reduced motion memakai alur biasa. Tiga kolom naik `24px` dengan opacity selama `550ms`, stagger `80ms`. Setelah minimal `90%` area wordmark terlihat, huruf `NICHA` naik dari bawah dalam masker selama `900ms`, stagger `120ms`, easing `power3.out`. Baris bawah menyusul langsung setelah wordmark selesai. Reset hanya setelah seluruh slot footer keluar viewport. Fokus keyboard langsung menyelesaikan reveal, melepas lapisan tertahan, dan menampilkan tautan yang dituju. Ukuran dihitung ulang setelah font, perubahan bahasa, resize, serta perubahan tinggi halaman termasuk buka-tutup FAQ. `FooterFinale` memiliki satu hook GSAP untuk mengoordinasikan animasi; `FooterWordmark` hanya merender visual SVG.
+- **Aksesibilitas motion:** `prefers-reduced-motion: reduce`, termasuk perubahan preferensi saat halaman terbuka, langsung menampilkan seluruh baris, empat foto, dan wordmark secara statis. Pecahan huruf dan motif dekoratif tidak dibaca terpisah oleh pembaca layar.
+- **Transisi global siluet N:** satu `PageTransitionProvider` pada root layout menggantikan loader persentase dan curtain lurus. N dibangun dari satu jalur garis terbuka yang mengikuti kemiringan Newsreader italic. Ujung garis masuk dari luar layar, menggambar tiga ruas N dengan dua batang lebih tegak dan diagonal kiri atas ke kanan bawah selama `700ms` dengan ketebalan `1.5px`, lalu menebal selama `550ms` mulai pada `650ms` hingga menutup viewport. Tidak ada isian atau kontur huruf tertutup yang muncul mendadak. Saat membuka, ketebalan berkurang dan pangkal garis terhapus mengikuti jalur selama `800ms`, menyisakan ujung sapuan yang bergerak keluar layar. Proporsi N mengikuti ruang huruf sehingga tidak melebar seperti zigzag. Geometri dan panjang garis dihitung ulang saat resize tanpa mengulang progres. Warna mengikuti `ethos` / `ethos-fg` pada kedua tema. Pada tema gelap, garis tipis memakai `accent-primary` agar terlihat, lalu menyatu ke `ethos` saat menebal. Judul muncul selama `400ms` mulai pada `1020ms`, ditahan minimal `350ms`, dan memakai Newsreader italic 400, tracking `-0.015em`, ukuran `clamp(40px, 6vw, 112px)` seperti logo header. Sapuan memakai easing `sweep`.
+- **Judul dan cakupan:** entrance awal semua URL dan Home memakai `Nicha`; halaman berikutnya memakai `Gallery`, `Artist`, `Packages`, `Find Me`, `Login`, `Book Session`, `Payment`, `Track Ticket`, `Dashboard`, atau `Admin`. Login dan registrasi yang berhasil menghasilkan sesi memakai `Welcome` sekali setelah redirect sukses. Error login membuka formulir kembali. Navigasi publik, booking/track, dan masuk/keluar panel mengikuti koordinator; hash/query pada halaman sama serta menu internal satu keluarga panel tetap langsung. Gunakan `TransitionLink` atau `usePageTransition().navigate()` agar route diganti setelah layar tertutup.
+- **Lifecycle transisi:** fase `idle → covering → covered → revealing → idle`, klik ganda diabaikan, Back/Forward memulihkan scroll, dan entrance konten diputar setelah overlay membuka. Aset awal ditunggu maksimal `1600ms`; pemulihan `8000ms` selalu melepas overlay, inert, dan kunci scroll. Reduced motion memakai fade singkat tanpa sapuan N. Tanpa JavaScript, tautan dan Server Action formulir mempertahankan navigasi dasarnya.
+
+- **Custom Ease Utama:** `CustomEase.create('sweep', '0.77, 0, 0.175, 1')` untuk sapuan transisi halaman; reveal teks memakai keluarga `power3.out`.
 - **Skala Durasi:**
   - Micro hover/press feedback: `180ms - 280ms` (`translate` span dalam tombol / scale `:active` `0.98`).
   - Text line & clip-path photo reveal: `750ms - 1050ms` dengan stagger `40ms - 65ms`.
-  - Curtain loader awal: `<= 1600ms` (hanya pada kunjungan pertama sesi; langsung melewati jika `prefers-reduced-motion: reduce`).
+  - Batas tunggu aset awal: `<= 1600ms` pada entrance setiap direct URL; reduced motion memakai fade singkat.
 - **Isolasi Library:**
   - `lenis/react` menjadi satu-satunya smooth-scroll engine, disinkronkan via `gsap.ticker`.
   - `gsap` + `@gsap/react` (`useGSAP` dengan `scope` dan `gsap.matchMedia()`) menangani scroll choreography, `SplitText` hero, `gsap.quickTo()` cursor preview, dan horizontal pan.
   - `motion/react` (`useReducedMotion`) hanya menangani state transisi komponen UI terpisah (Cart Drawer, Multi-step Checkout Form, Modal Upload Bukti Transfer). Tidak ada komponen DOM yang dikontrol oleh GSAP dan Motion bersamaan.
 
-### 5.2 Three.js Shader Spec (`SilkPigmentCanvas`)
+### 5.2 Track Ticket Mandiri
+
+- **Track Ticket mandiri:** `/track` dan detailnya memakai layout editorial sendiri tanpa stepper reservasi atau formulir pembayaran. Latar `ethos` dan teks `ethos-fg`, motif botanikal SVG statis, kontainer maksimal `1240px`, serta panel berwarna `ground` dengan perforasi dekoratif. Pencarian dua kolom pada desktop dan satu kolom di bawah `768px`. Judul Newsreader `clamp(62px, 6.7vw, 104px)`, isi Switzer, label dan kode Geist Mono. Header berisi Nicha, Home, ID/EN dan tema; footer hanya copyright, kalimat singkat dan bantuan WhatsApp. Tidak memakai footer finale storefront.
+- **Tracking dan akses:** pencarian kode membuka status publik saja; detail sesi dan riwayat aktual membutuhkan akses sah. Tujuh status ditampilkan sebagai label manusiawi; waktu memakai WIB. Pembaruan hanya saat dibuka atau diminta pengguna, tanpa polling. Tombol pembayaran menuju halaman terpisah dan hanya hadir untuk tiket yang masih dapat dibayar. Tiket milik akun mempertahankan pengalihan dashboard. Checkout tamu hanya Jadwal → Pembayaran; bukti berhasil tetap menuju tracking.
+- **Entrance tracking:** konten baru menunggu `PageTransitionProvider.phase === "idle"`, lalu naik `20px` dengan opacity selama `700ms`, stagger `80ms`, easing `power3.out`. Blok data yang datang terlambat memiliki entrance sendiri. Konten halaman lama tetap terlihat saat meninggalkan tracking. Reduced motion dan tanpa JavaScript menampilkan konten statis; fokus keyboard menyelesaikan entrance. Motif dibatasi dalam layout agar tidak menambah area scroll kosong.
+
+### 5.3 Three.js Shader Spec (`SilkPigmentCanvas`)
+
 - **Peran:** Satu kanvas ambient beresolusi terkelola di balik panel kanan Split-Frame Hero yang merender riak kain sutera berwarna `#F7F2EC`, `#F2D6D3`, dan `#9E1F2E` (beradaptasi pada `[data-theme="dark"]` via props/uniform) yang merespons posisi pointer ter-throttle dan waktu lambat via `THREE.Timer`.
 - **Guardrails Wajib:**
   - Batasi `renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))`.
