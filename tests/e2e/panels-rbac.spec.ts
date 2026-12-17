@@ -215,21 +215,8 @@ test.describe("Panel User, Panel Admin & RBAC E2E (Brave)", () => {
     await page.fill("#auth-password", "NichaTest123!");
     await page.click('button[type="submit"]');
 
-    // Either redirected to /dashboard (if autoconfirm) or confirmation status shown
-    await expect
-      .poll(
-        async () => {
-          const url = page.url();
-          if (url.includes("/dashboard")) return "redirected";
-          const status = await page
-            .locator('p[role="status"]')
-            .textContent()
-            .catch(() => "");
-          return status ? "status" : "pending";
-        },
-        { timeout: 15_000 },
-      )
-      .toMatch(/redirected|status/);
+    await page.waitForURL("**/dashboard", { timeout: 20_000 });
+    await expect(page.getByRole("heading", { name: /Tester Baru/ })).toBeVisible();
 
     expect(errors).toEqual([]);
   });

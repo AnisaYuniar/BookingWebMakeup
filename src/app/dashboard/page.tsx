@@ -30,8 +30,12 @@ export default async function DashboardPage() {
   let catalogPackages: ServicePackageData[] = servicePackages;
 
   if (supabaseAdmin) {
-    // Claim guest orders placed with the same verified email
-    if (ctx.user.email_confirmed_at && ctx.user.email) {
+    // Claim guest orders placed with the same verified email (skip auto-confirmed accounts)
+    if (
+      ctx.user.email_confirmed_at &&
+      ctx.user.email &&
+      !ctx.user.app_metadata?.auto_confirmed
+    ) {
       const { data: candidates } = await supabaseAdmin
         .from("Order")
         .select("id, trackingCode, customerEmail, userId")

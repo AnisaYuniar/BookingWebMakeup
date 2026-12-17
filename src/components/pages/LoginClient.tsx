@@ -5,8 +5,7 @@ import Link from "@/components/transitions/TransitionLink";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "@phosphor-icons/react";
 import { useLocale } from "@/lib/i18n/context";
-import { signInAction } from "@/app/actions/auth";
-import { getPostLoginPath } from "@/lib/auth/roles";
+import { signInAction, registerAction } from "@/app/actions/auth";
 import { usePageTransition } from "@/components/transitions/context";
 
 type AuthMode = "signin" | "register";
@@ -19,118 +18,53 @@ export function LoginClient({
   authUnavailable?: boolean;
 }) {
   const router = useRouter();
-  const { navigate, beginLogin, cancelLogin } = usePageTransition();
+  const { beginLogin, cancelLogin } = usePageTransition();
   const { locale, dict } = useLocale();
   const [signInState, signInDispatch, signInPending] = useActionState(signInAction, { error: null });
+  const [registerState, registerDispatch, registerPending] = useActionState(registerAction, { error: null });
   const attemptedState = useRef(signInState);
+  const attemptedRegisterState = useRef(registerState);
   useEffect(() => {
     if (!signInPending && signInState.error && signInState !== attemptedState.current) void cancelLogin();
   }, [signInPending, signInState, cancelLogin]);
+  useEffect(() => {
+    if (!registerPending && registerState.error && registerState !== attemptedRegisterState.current) void cancelLogin();
+  }, [registerPending, registerState, cancelLogin]);
 
   const [mode, setMode] = useState<AuthMode>("signin");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{
-    type: "error" | "success";
-    text: string;
-  } | null>(null);
+  const [errorDismissed, setErrorDismissed] = useState(false);
 
   const isRegister = mode === "register";
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
-    setFeedback(null);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFeedback(null);
-
-    if (!email.trim() || password.length < 6) {
-      setFeedback({
-        type: "error",
-        text:
-          locale === "id"
-            ? "Masukkan email yang valid dan kata sandi minimal 6 karakter."
-            : "Please enter a valid email and a password with at least 6 characters.",
-      });
-      return;
-    }
-
-    setSubmitting(true);
-    let redirecting = false;
-    try {
-      const { createClient } = await import("@/utils/supabase/client");
-      const supabase = createClient();
-
-      if (mode === "register") {
-        const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: {
-              full_name: fullName.trim() || email.split("@")[0],
-              phone: phone.trim() || null,
-            },
-          },
-        });
-
-        if (error) {
-          setFeedback({ type: "error", text: error.message });
-          return;
-        }
-
-        if (data.session?.user) {
-          const nextParam =
-            typeof window !== "undefined"
-              ? new URLSearchParams(window.location.search).get("next")
-              : null;
-          setFeedback({
-            type: "success",
-            text:
-              locale === "id"
-                ? "Akun berhasil dibuat. Mengarahkan ke panel Anda..."
-                : "Account created. Redirecting to your panel...",
-          });
-          redirecting = true;
-          await navigate(getPostLoginPath("CLIENT", nextParam), { replace: true, intent: "welcome" });
-          router.refresh();
-        } else {
-          setFeedback({
-            type: "success",
-            text:
-              locale === "id"
-                ? "Pendaftaran berhasil. Periksa email Anda jika proyek memerlukan konfirmasi akun."
-                : "Registration submitted. Check your inbox if email confirmation is enabled.",
-          });
-        }
-      }
-    } catch {
-      setFeedback({
-        type: "error",
-        text:
-          locale === "id"
-            ? "Koneksi ke layanan autentikasi sedang terganggu. Silakan coba lagi."
-            : "Authentication service could not be reached. Please try again.",
-      });
-    } finally {
-      if (!redirecting) {
-        setSubmitting(false);
-      }
-    }
+    setErrorDismissed(true);
   };
 
   const signInError = signInState.error;
+  const registerError = registerState.error;
   const signInMessages = {
     credentials: { id: "Email atau kata sandi tidak sesuai.", en: "Email or password is incorrect." },
     invalid: { id: "Masukkan email valid dan kata sandi minimal 6 karakter.", en: "Enter a valid email and a password of at least 6 characters." },
     unavailable: { id: "Layanan autentikasi sedang terganggu. Silakan coba lagi.", en: "Authentication is unavailable. Please try again." },
   };
-  const errorText = signInMessages[signInError ?? "unavailable"][locale];
-  const busy = submitting || signInPending;
+  const registerMessages = {
+    exists: { id: "Email ini sudah terdaftar. Silakan masuk melalui tab Masuk.", en: "This email is already registered. Please sign in instead." },
+    invalid: { id: "Lengkapi nama (min. 2 karakter), format email yang valid, dan kata sandi minimal 6 karakter.", en: "Enter your name (min. 2 characters), a valid email, and a password of at least 6 characters." },
+    unavailable: { id: "Layanan autentikasi sedang terganggu. Silakan coba lagi.", en: "Authentication is unavailable. Please try again." },
+  };
+  const activeErrorText = authUnavailable
+    ? signInMessages.unavailable[locale]
+    : isRegister
+      ? registerMessages[registerError ?? "unavailable"][locale]
+      : signInMessages[signInError ?? "unavailable"][locale];
+  const hasModeError = !errorDismissed && Boolean(isRegister ? registerError : signInError);
+  const showErrorBanner = authUnavailable || hasModeError;
+  const busy = signInPending || registerPending;
 
   return (
     <section
@@ -236,11 +170,23 @@ export function LoginClient({
               </p>
             </div>
 
-            <form action={isRegister ? undefined : signInDispatch} onSubmit={isRegister ? handleSubmit : () => { attemptedState.current = signInState; beginLogin(); }} className="mt-6 space-y-4">
+            <form
+              action={isRegister ? registerDispatch : signInDispatch}
+              onSubmit={() => {
+                setErrorDismissed(false);
+                if (isRegister) {
+                  attemptedRegisterState.current = registerState;
+                } else {
+                  attemptedState.current = signInState;
+                }
+                beginLogin();
+              }}
+              className="mt-6 space-y-4"
+            >
               <input type="hidden" name="next" value={nextPath ?? ""} />
-              {(authUnavailable || (!isRegister && signInError)) && (
+              {showErrorBanner && (
                 <div role="status" className="rounded-xl border border-accent bg-accent/10 px-4 py-3 text-sm">
-                  <p>{errorText}</p>
+                  <p>{activeErrorText}</p>
                   {authUnavailable && <button type="button" onClick={() => router.refresh()} className="mt-2 underline">{locale === "id" ? "Coba lagi" : "Try again"}</button>}
                 </div>
               )}
@@ -255,8 +201,10 @@ export function LoginClient({
                     </label>
                     <input
                       id="auth-full-name"
+                      name="fullName"
                       type="text"
                       required
+                      minLength={2}
                       autoComplete="name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
@@ -273,6 +221,7 @@ export function LoginClient({
                     </label>
                     <input
                       id="auth-phone"
+                      name="phone"
                       type="tel"
                       autoComplete="tel"
                       value={phone}
@@ -330,19 +279,6 @@ export function LoginClient({
                   className="mt-1.5 h-11 w-full rounded-xl border border-ink/20 bg-ground px-4 text-sm text-ink placeholder:text-muted/70 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
                 />
               </div>
-
-              {feedback ? (
-                <p
-                  role="status"
-                  className={`rounded-xl border px-4 py-3 text-sm ${
-                    feedback.type === "error"
-                      ? "border-accent bg-accent/10 text-ink"
-                      : "border-ink/25 bg-blush/60 text-ink"
-                  }`}
-                >
-                  {feedback.text}
-                </p>
-              ) : null}
 
               <div className="pt-1">
                 <button
