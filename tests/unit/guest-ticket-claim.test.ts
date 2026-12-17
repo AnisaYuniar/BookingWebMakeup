@@ -25,9 +25,10 @@ it("claims an unowned guest ticket with the verified matching email", async () =
   expect(db.chain.eq).toHaveBeenCalledWith("trackingCode", "NCHA-LOCAL01");
 });
 
-it("does not claim tickets for an unverified or different account", async () => {
+it("does not claim tickets for an unverified, auto-confirmed, or different account", async () => {
   const db = database();
   expect(await claimGuestTicketIfVerified(db.client as never, guestOrder as never, { ...verifiedAccount, user: { ...verifiedAccount.user, email_confirmed_at: null } } as never)).toBe(false);
+  expect(await claimGuestTicketIfVerified(db.client as never, guestOrder as never, { ...verifiedAccount, user: { ...verifiedAccount.user, app_metadata: { auto_confirmed: true } } } as never)).toBe(false);
   expect(await claimGuestTicketIfVerified(db.client as never, guestOrder as never, { ...verifiedAccount, user: { ...verifiedAccount.user, email: "other@example.test" } } as never)).toBe(false);
   expect(await claimGuestTicketIfVerified(db.client as never, guestOrder as never, { ...verifiedAccount, user: { ...verifiedAccount.user, email: undefined }, profile: { email: "guest@example.test" } } as never)).toBe(false);
   expect(db.update).not.toHaveBeenCalled();

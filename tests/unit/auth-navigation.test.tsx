@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { signInAction } from "@/app/actions/auth";
+import { signInAction, registerAction } from "@/app/actions/auth";
 import LoginPage from "@/app/login/page";
 import { LoginClient } from "@/components/pages/LoginClient";
 import { LocaleProvider } from "@/lib/i18n/context";
@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   context: vi.fn(),
   cookieSet: vi.fn(),
   createServerClient: vi.fn(),
+  adminCreateUser: vi.fn(),
+  adminUserUpsert: vi.fn(),
+  getSupabaseAdmin: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [], set: mocks.cookieSet }) }));
@@ -29,6 +32,7 @@ vi.mock("@/lib/auth/auth-context", () => ({
   useAuth: () => ({ user: { id: "stale-user" }, displayName: "Salsa", loading: false }),
 }));
 vi.mock("@supabase/ssr", () => ({ createServerClient: mocks.createServerClient }));
+vi.mock("@/lib/supabase/admin", () => ({ getSupabaseAdmin: mocks.getSupabaseAdmin }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -38,6 +42,12 @@ beforeEach(() => {
   mocks.signIn.mockResolvedValue({ data: { user: { id: "client", app_metadata: {} } }, error: null });
   mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
   mocks.profile.mockResolvedValue({ data: { role: "CLIENT" }, error: null });
+  mocks.adminCreateUser.mockResolvedValue({ data: { user: { id: "new-client-1" } }, error: null });
+  mocks.adminUserUpsert.mockResolvedValue({ error: null });
+  mocks.getSupabaseAdmin.mockReturnValue({
+    auth: { admin: { createUser: mocks.adminCreateUser } },
+    from: () => ({ upsert: mocks.adminUserUpsert }),
+  });
   mocks.createServerClient.mockImplementation((_url, _key, options) => ({
     auth: {
       signInWithPassword: async (credentials: unknown) => {
@@ -87,6 +97,68 @@ describe("server login", () => {
 
   it.each(["https://example.test", "//example.test", "/\\example.test", "/login?next=/login"])("rejects unsafe or looping destinations %s", (path) => {
     expect(getPostLoginPath("CLIENT", path)).toBe("/dashboard");
+  });
+});
+
+function registrationForm(email = "ClientDemo@example.test", next = "/dashboard") {
+  const form = new FormData();
+  form.set("fullName", "Nadia Putri");
+  form.set("phone", "085880001993");
+  form.set("email", email);
+  form.set("password", "local-test-password");
+  form.set("next", next);
+  return form;
+}
+
+describe("server registration without email verification", () => {
+  it("creates an immediately confirmed CLIENT user, sets session cookie, and redirects", async () => {
+    await expect(registerAction({ error: null }, registrationForm())).rejects.toThrow("redirect:/dashboard");
+    expect(mocks.adminCreateUser).toHaveBeenCalledWith({
+      email: "clientdemo@example.test",
+      password: "local-test-password",
+      email_confirm: true,
+      user_metadata: { full_name: "Nadia Putri", phone: "085880001993" },
+      app_metadata: { role: "CLIENT", auto_confirmed: true },
+    });
+    expect(mocks.adminUserUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "new-client-1",
+        email: "clientdemo@example.test",
+        name: "Nadia Putri",
+        role: "CLIENT",
+      }),
+      { onConflict: "id" },
+    );
+    expect(mocks.signIn).toHaveBeenCalledWith({
+      email: "clientdemo@example.test",
+      password: "local-test-password",
+    });
+    expect(mocks.cookieSet).toHaveBeenCalledWith("session", "fresh", { path: "/", sameSite: "lax" });
+  });
+
+  it("returns exists when email is already registered", async () => {
+    mocks.adminCreateUser.mockResolvedValue({
+      data: { user: null },
+      error: { status: 422, message: "A user with this email address has already been registered" },
+    });
+    await expect(registerAction({ error: null }, registrationForm())).resolves.toEqual({ error: "exists" });
+    expect(mocks.signIn).not.toHaveBeenCalled();
+  });
+
+  it("validates registration input on the server", async () => {
+    const shortForm = new FormData();
+    shortForm.set("fullName", "A");
+    shortForm.set("email", "not-an-email");
+    shortForm.set("password", "123");
+    await expect(registerAction({ error: null }, shortForm)).resolves.toEqual({ error: "invalid" });
+    expect(mocks.adminCreateUser).not.toHaveBeenCalled();
+  });
+
+  it("returns unavailable when supabase admin is missing or sign-in fails", async () => {
+    mocks.getSupabaseAdmin.mockReturnValueOnce(null);
+    await expect(registerAction({ error: null }, registrationForm())).resolves.toEqual({ error: "unavailable" });
+    mocks.signIn.mockResolvedValueOnce({ data: { user: null }, error: { status: 500 } });
+    await expect(registerAction({ error: null }, registrationForm())).resolves.toEqual({ error: "unavailable" });
   });
 });
 

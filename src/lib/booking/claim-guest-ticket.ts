@@ -8,8 +8,14 @@ export async function claimGuestTicketIfVerified(
   context: AuthContext,
 ): Promise<boolean> {
   const verifiedEmail = context.user.email?.trim().toLowerCase();
-  if (order.userId !== null || !context.user.email_confirmed_at ||
-      !verifiedEmail || order.customerEmail.toLowerCase() !== verifiedEmail) {
+  const isAutoConfirmed = Boolean(context.user.app_metadata?.auto_confirmed);
+  if (
+    order.userId !== null ||
+    isAutoConfirmed ||
+    !context.user.email_confirmed_at ||
+    !verifiedEmail ||
+    order.customerEmail.toLowerCase() !== verifiedEmail
+  ) {
     return false;
   }
   const { data, error } = await supabase.from("Order")
