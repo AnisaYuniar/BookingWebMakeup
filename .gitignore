@@ -44,3 +44,10 @@ yarn-error.log*
 next-env.d.ts
 
 debug.log
+
+# local logs, docs, agent tooling & tests
+/logs/
+/docs/
+/.claude/
+/.agents/
+/tests/
