@@ -1,9 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/slots/route";
-import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
+import { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 const { load } = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock("@/lib/booking/slot-engine", async () => ({
-  BOOKING_SLOT_MINUTES: (await import("@/lib/booking/constants")).BOOKING_SLOT_MINUTES,
+  BOOKING_SLOT_MINUTES: (await import("@/lib/cart/cart-logic")).BOOKING_SLOT_MINUTES,
   getAvailableSlotsForDate: load,
 }));
 beforeEach(() => vi.clearAllMocks());

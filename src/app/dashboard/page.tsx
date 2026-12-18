@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { parsePaymentMeta } from "@/lib/booking/payment-scheme";
-import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
+import { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 import { claimGuestTicketIfVerified } from "@/lib/booking/claim-guest-ticket";
 import {
   servicePackages,

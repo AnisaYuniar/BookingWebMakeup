@@ -1,5 +1,5 @@
 import type { PackageCategory } from "@/data/packages";
-import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
+import { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 
 export type LookbookItemData = {
   id: string;

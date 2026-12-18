@@ -1,4 +1,4 @@
-import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
+import { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 
 export type PackageCategory = "REGULAR" | "SPECIAL_OCCASION" | "ADD_ON";
 

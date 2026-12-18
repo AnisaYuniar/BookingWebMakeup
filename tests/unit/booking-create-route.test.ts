@@ -1,12 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/bookings/route";
-import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
+import { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), orderInsert: vi.fn(), itemInsert: vi.fn(), holdInsert: vi.fn(), historyInsert: vi.fn() }));
 
 vi.mock("@/lib/auth/session", () => ({ getAuthContext: mocks.auth }));
 vi.mock("@/lib/booking/slot-engine", async () => ({
-  BOOKING_SLOT_MINUTES: (await import("@/lib/booking/constants")).BOOKING_SLOT_MINUTES,
+  BOOKING_SLOT_MINUTES: (await import("@/lib/cart/cart-logic")).BOOKING_SLOT_MINUTES,
   HOME_SERVICE_TRAVEL_BUFFER: 30,
   expireStaleHolds: async () => {},
   getAvailableSlotsForDate: async () => ({ isOpen: true, reason: "OK", slots: ["07:00"], remainingQuota: 4 }),

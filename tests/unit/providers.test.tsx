@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { ThemeProvider, useTheme } from "@/lib/theme/ThemeProvider";
 import { LocaleProvider, useLocale } from "@/lib/i18n/context";
 import { CartProvider, useCart } from "@/lib/cart/cart-store";
-import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
+import { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 

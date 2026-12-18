@@ -5,7 +5,7 @@ import {
   summarizeCart,
   updateCartQuantity,
 } from "@/lib/cart/cart-logic";
-import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
+import { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 
 const samplePackages = [
   {
