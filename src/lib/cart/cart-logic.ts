@@ -1,5 +1,3 @@
-import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
-
 export type CartItem = {
   packageId: string;
   quantity: number;
@@ -126,6 +124,8 @@ export function validateCartRules(
 
   return { ok: true };
 }
+
+export const BOOKING_SLOT_MINUTES = 120;
 
 export function summarizeCart(
   items: CartItem[],

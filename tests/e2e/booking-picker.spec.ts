@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { slotFixture } from "./helpers/slot-fixture";
-import { BOOKING_SLOT_MINUTES } from "../../src/lib/booking/constants";
+import { BOOKING_SLOT_MINUTES } from "../../src/lib/cart/cart-logic";
 
 async function prepare(page: Page) {
   await page.addInitScript(() => localStorage.setItem("nicha-cart", JSON.stringify([{ packageId: "pkg-graduation", quantity: 1 }])));

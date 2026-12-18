@@ -1,7 +1,7 @@
 "use server";
 
 import crypto from "node:crypto";
-import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
+import { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { assertAdmin } from "@/lib/auth/session";

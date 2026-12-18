@@ -13,7 +13,7 @@ import {
   Users,
 } from "@phosphor-icons/react";
 import type { PackageCategory, ServicePackageData } from "@/data/packages";
-import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
+import { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 import { formatDuration, formatIdr } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/context";
 import { useCart } from "@/lib/cart/cart-store";

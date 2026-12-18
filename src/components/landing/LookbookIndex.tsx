@@ -6,7 +6,7 @@ import Link from "@/components/transitions/TransitionLink";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { lookbookItems } from "@/data/lookbook";
 import { formatDuration } from "@/lib/format";
-import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
+import { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 import { useLocale } from "@/lib/i18n/context";
 import { SplitHeadline } from "@/components/motion/SplitHeadline";
 

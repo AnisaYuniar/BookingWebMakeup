@@ -1,6 +1,6 @@
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { MAX_DAILY_PEOPLE } from "@/lib/cart/cart-logic";
-export { BOOKING_SLOT_MINUTES } from "./constants";
+export { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 
 export const HOME_SERVICE_TRAVEL_BUFFER = 30;
 export const DEFAULT_OPEN_TIME = "03:00";

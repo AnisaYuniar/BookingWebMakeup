@@ -1,4 +1,4 @@
-import { BOOKING_SLOT_MINUTES } from "./constants";
+import { BOOKING_SLOT_MINUTES } from "@/lib/cart/cart-logic";
 
 export type BookingStatus =
   | "PENDING_PAYMENT"
