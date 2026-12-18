@@ -6,6 +6,7 @@ import Link from "@/components/transitions/TransitionLink";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { lookbookItems } from "@/data/lookbook";
 import { formatDuration } from "@/lib/format";
+import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
 import { useLocale } from "@/lib/i18n/context";
 import { SplitHeadline } from "@/components/motion/SplitHeadline";
 
@@ -83,7 +84,7 @@ export function LookbookIndex() {
                 <div className="mt-2 flex items-baseline justify-between gap-6">
                   <p className="max-w-md text-sm text-muted">{summary}</p>
                   <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
-                    {formatDuration(look.durationMinutes, locale)}
+                    {formatDuration(BOOKING_SLOT_MINUTES, locale)}
                   </span>
                 </div>
               </Link>

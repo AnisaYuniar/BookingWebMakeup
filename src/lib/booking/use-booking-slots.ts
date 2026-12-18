@@ -53,6 +53,19 @@ export function useBookingSlots({ date, duration, people }: { date: string; dura
     return () => controller.abort();
   }, [date, duration, people, key]);
 
+  useEffect(() => {
+    const refresh = () => setRequest(previous => ({ ...previous, revision: previous.revision + 1 }));
+    const onVisible = () => { if (!document.hidden) refresh(); };
+    const interval = window.setInterval(onVisible, 30_000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
   const loading = state.key !== key;
   return {
     loading, error: !loading && state.error,

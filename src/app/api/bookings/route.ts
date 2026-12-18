@@ -13,7 +13,7 @@ import {
   type TicketLineItem,
 } from "@/lib/booking/tickets";
 import {
-  computeEffectiveBlockMinutes,
+  BOOKING_SLOT_MINUTES,
   expireStaleHolds,
   getAvailableSlotsForDate,
   HOME_SERVICE_TRAVEL_BUFFER,
@@ -180,17 +180,14 @@ export async function POST(request: Request) {
         name: data.locale === "id" ? pkg.nameId : pkg.nameEn,
         quantity: entry.quantity,
         unitPriceIdr: pkg.priceIdr,
-        unitDurationMinutes: pkg.durationMinutes,
+        unitDurationMinutes: BOOKING_SLOT_MINUTES,
       };
     })
     .filter((item): item is TicketLineItem => Boolean(item));
 
   const travelBuffer =
     data.serviceLocation === "HOME_SERVICE" ? HOME_SERVICE_TRAVEL_BUFFER : 0;
-  const totalBlocked = computeEffectiveBlockMinutes(
-    summary.totalDurationMinutes,
-    data.serviceLocation,
-  );
+  const totalBlocked = BOOKING_SLOT_MINUTES;
   const slotStart = new Date(`${data.eventDate}T${data.startTime}:00+07:00`);
   const slotEnd = new Date(slotStart.getTime() + totalBlocked * 60_000);
   const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000);

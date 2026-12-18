@@ -13,6 +13,7 @@ import {
   Users,
 } from "@phosphor-icons/react";
 import type { PackageCategory, ServicePackageData } from "@/data/packages";
+import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
 import { formatDuration, formatIdr } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/context";
 import { useCart } from "@/lib/cart/cart-store";
@@ -179,7 +180,7 @@ export function DashboardPackagesView({
                     </span>
                     <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-ethos/95 px-2.5 py-1 font-mono text-[10px] font-medium tabular-nums text-ethos-fg shadow-sm">
                       <Clock size={11} aria-hidden="true" />
-                      <span>{formatDuration(pkg.durationMinutes, locale)}</span>
+                      <span>{formatDuration(BOOKING_SLOT_MINUTES, locale)}</span>
                     </span>
                   </div>
 
@@ -405,7 +406,7 @@ export function DashboardPackagesView({
             <div className="flex items-center justify-between gap-2 text-muted">
               <dt className="inline-flex items-center gap-1.5">
                 <Clock size={13} aria-hidden="true" />
-                <span>{id ? "Estimasi Durasi + Buffer" : "Est. Duration + Buffer"}</span>
+                <span>{id ? "Durasi Sesi Reservasi" : "Booking Session Duration"}</span>
               </dt>
               <dd className="font-mono font-medium tabular-nums text-ink">
                 {summary.totalBlockedMinutes > 0

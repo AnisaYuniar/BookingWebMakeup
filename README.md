@@ -10,6 +10,7 @@ Web app pemesanan jasa makeup profesional untuk **Make Up by Nicha** berbasis `N
 - [Panel Admin, User & RBAC](docs/PANEL_ADMIN_USER_RBAC.md) (`docs/PANEL_ADMIN_USER_RBAC.md`): Arsitektur role `CLIENT`/`ADMIN`, proteksi route di `src/proxy.ts`, dan akun seed pengujian.
 - [Alur Fitur Utama dan Peta Pembacaan Kode](docs/ALUR_FITUR_UTAMA.md) (`docs/ALUR_FITUR_UTAMA.md`): Urutan file, fungsi, API, dan tabel untuk katalog, autentikasi, booking, pembayaran, pelacakan, dashboard, dan admin.
 - [Alur Kode Bergambar (Word)](docs/ALUR_FITUR_UTAMA_BERGAMBAR.docx) (`docs/ALUR_FITUR_UTAMA_BERGAMBAR.docx`): Enam diagram alur dan cuplikan kode bernomor baris untuk setiap perpindahan fungsi utama.
+- [Panduan Mengubah Durasi Sesi Booking (Word)](docs/PANDUAN_UBAH_DURASI_BOOKING.docx) (`docs/PANDUAN_UBAH_DURASI_BOOKING.docx`): Langkah mengubah lama sesi layanan dari 2 jam menjadi 1 jam tanpa mengubah batas pembayaran.
 - [Repository Guidelines](AGENTS.md) (`AGENTS.md`): Konvensi penulisan dokumen, struktur repositori, dan prosedur verifikasi perubahan.
 
 ## Prasyarat
@@ -113,6 +114,8 @@ node scripts/seed-panels.mjs
 > [!NOTE]
 > Untuk menerapkan constraint PostgreSQL anti *double-booking* (`btree_gist` exclusion constraint), trigger sinkronisasi `auth.users` ke `public."User"`, dan kolom pilihan pembayaran pada bukti, jalankan file SQL `prisma/sql/0000_init_schema.sql`, `prisma/sql/0001_slot_hold_exclusion.sql`, lalu `prisma/sql/0002_payment_proof_selection.sql` di Supabase SQL Editor. Pada database yang sudah ada, jalankan file `0002` sebelum mengaktifkan alur upload bukti baru.
 
+> Untuk menyelaraskan metadata paket pada database lama dengan sesi reservasi tetap **2 jam**, jalankan `prisma/sql/0003_fixed_booking_duration.sql` setelah file SQL sebelumnya. Migrasi ini hanya memperbarui `ServicePackage`; jadwal `Order` dan `SlotHold` yang sudah dibuat tetap sama. Setiap booking baru menahan jam layanan selama 120 menit, sedangkan batas pembayaran tetap 2 jam sejak checkout.
+
 ### 5. Generate Route Types & Jalankan Server Next.js
 
 ```powershell
@@ -150,6 +153,7 @@ npx playwright install chromium
 - `docs/ALUR_FITUR_UTAMA.md`: Panduan penelusuran kode dari rute ke komponen, fungsi bisnis, API atau Server Action, dan penyimpanan data.
 - `docs/code-flow/`: PNG cuplikan kode di `screenshots/`, serta PNG dan sumber Mermaid diagram alur di `diagrams/`.
 - `docs/ALUR_FITUR_UTAMA_BERGAMBAR.docx`: Panduan Word bergambar yang dibuat dari kode sumber terkini.
+- `docs/PANDUAN_UBAH_DURASI_BOOKING.docx`: Panduan Word untuk mengubah durasi sesi booking, metadata paket, migrasi database, teks antarmuka, dan pengujiannya.
 - `scripts/render-activity-diagrams.py`: Renderer delapan gambar untuk tujuh Activity Diagram Bab 4, termasuk judul dan bingkai di atas gambar.
 - `scripts/build-code-flow-doc.py`: Pembuat ulang cuplikan kode, diagram alur, dan panduan Word bergambar.
 

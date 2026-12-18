@@ -1,6 +1,7 @@
 "use server";
 
 import crypto from "node:crypto";
+import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { assertAdmin } from "@/lib/auth/session";
@@ -338,8 +339,8 @@ export async function upsertPackageAction(
     descriptionId: d.descriptionId,
     descriptionEn: d.descriptionEn,
     priceIdr: d.priceIdr,
-    durationMinutes: d.durationMinutes,
-    bufferMinutes: d.bufferMinutes,
+    durationMinutes: BOOKING_SLOT_MINUTES,
+    bufferMinutes: 0,
     imageUrl: d.imageUrl,
     isAddOn: d.category === "ADD_ON",
     sortOrder: d.sortOrder,

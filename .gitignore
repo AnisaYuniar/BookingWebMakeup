@@ -48,6 +48,9 @@ debug.log
 # local logs, docs, agent tooling & tests
 /logs/
 /docs/
+!/docs/
+/docs/*
+!/docs/PANDUAN_UBAH_DURASI_BOOKING.docx
 /.claude/
 /.agents/
 /tests/

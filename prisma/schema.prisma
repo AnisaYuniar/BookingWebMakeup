@@ -71,7 +71,7 @@ model ServicePackage {
   descriptionEn   String
   priceIdr        Int
   durationMinutes Int
-  bufferMinutes   Int             @default(20)
+  bufferMinutes   Int             @default(0)
   imageUrl        String
   isAddOn         Boolean         @default(false)
   sortOrder       Int             @default(0)

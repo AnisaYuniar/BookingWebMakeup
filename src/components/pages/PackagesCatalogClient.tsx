@@ -7,6 +7,7 @@ import { ArrowRight, Plus, X } from "@phosphor-icons/react";
 import { gsap } from "gsap";
 import { servicePackages, type ServicePackageData } from "@/data/packages";
 import { formatDuration, formatIdr } from "@/lib/format";
+import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
 import { useLocale } from "@/lib/i18n/context";
 import { useCart } from "@/lib/cart/cart-store";
 
@@ -368,8 +369,7 @@ export function PackagesCatalogClient() {
                     {categoryLabel}
                   </span>
                   <span className="rounded-full border border-ink/20 px-3 py-1 font-mono text-[10px] tabular-nums uppercase tracking-[0.08em] text-muted">
-                    {formatDuration(pkg.durationMinutes, locale)} +{" "}
-                    {pkg.bufferMinutes}m
+                    {formatDuration(BOOKING_SLOT_MINUTES, locale)}
                   </span>
                 </div>
 
@@ -541,8 +541,7 @@ export function PackagesCatalogClient() {
                       {dict.lookbookSection.durationLabel}
                     </dt>
                     <dd className="font-mono text-sm tabular-nums text-ethos-fg">
-                      {formatDuration(activePackage.durationMinutes, locale)} +{" "}
-                      {activePackage.bufferMinutes}m
+                      {formatDuration(BOOKING_SLOT_MINUTES, locale)}
                     </dd>
                   </div>
                 </dl>

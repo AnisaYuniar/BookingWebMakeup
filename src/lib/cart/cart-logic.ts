@@ -1,3 +1,5 @@
+import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
+
 export type CartItem = {
   packageId: string;
   quantity: number;
@@ -132,8 +134,6 @@ export function summarizeCart(
   const packageMap = new Map(packages.map((pkg) => [pkg.id, pkg]));
   let itemCount = 0;
   let totalPriceIdr = 0;
-  let totalDurationMinutes = 0;
-  let bufferMinutes = 0;
 
   for (const item of items) {
     if (item.quantity <= 0) continue;
@@ -141,15 +141,13 @@ export function summarizeCart(
     if (!pkg) continue;
     itemCount += item.quantity;
     totalPriceIdr += pkg.priceIdr * item.quantity;
-    totalDurationMinutes += pkg.durationMinutes * item.quantity;
-    bufferMinutes = Math.max(bufferMinutes, pkg.bufferMinutes);
   }
 
   return {
     itemCount,
     totalPriceIdr,
-    totalDurationMinutes,
-    bufferMinutes,
-    totalBlockedMinutes: totalDurationMinutes + bufferMinutes,
+    totalDurationMinutes: itemCount > 0 ? BOOKING_SLOT_MINUTES : 0,
+    bufferMinutes: 0,
+    totalBlockedMinutes: itemCount > 0 ? BOOKING_SLOT_MINUTES : 0,
   };
 }
