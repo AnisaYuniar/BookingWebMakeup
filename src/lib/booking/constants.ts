@@ -1,2 +1,2 @@
-/** A newly created booking always occupies one two-hour service window. */
+/** Service window occupied by each newly created booking, in minutes. */
 export const BOOKING_SLOT_MINUTES = 120;

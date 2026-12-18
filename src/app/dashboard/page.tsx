@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { parsePaymentMeta } from "@/lib/booking/payment-scheme";
+import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
 import { claimGuestTicketIfVerified } from "@/lib/booking/claim-guest-ticket";
 import {
   servicePackages,
@@ -97,7 +98,7 @@ export default async function DashboardPage() {
             includesEn: fallback?.includesEn ?? [],
             priceIdr: Number(row.priceIdr ?? fallback?.priceIdr ?? 0),
             durationMinutes: Number(
-              row.durationMinutes ?? fallback?.durationMinutes ?? 60,
+              row.durationMinutes ?? fallback?.durationMinutes ?? BOOKING_SLOT_MINUTES,
             ),
             bufferMinutes: Number(
               row.bufferMinutes ?? fallback?.bufferMinutes ?? 15,

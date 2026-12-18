@@ -1,3 +1,5 @@
+import { BOOKING_SLOT_MINUTES } from "./constants";
+
 export type BookingStatus =
   | "PENDING_PAYMENT"
   | "WAITING_VERIFICATION"
@@ -54,7 +56,7 @@ export const DEMO_TICKET: BookingTicket = {
   serviceLocation: "STUDIO",
   eventDate: "2026-12-20",
   startTime: "07:00",
-  totalDurationMinutes: 120,
+  totalDurationMinutes: BOOKING_SLOT_MINUTES,
   totalAmountIdr: 425000,
   paymentMethodCode: "BCA_VA",
   skinNotes: "Kulit kombinasi, butuh tahan hingga sore.",
@@ -66,14 +68,14 @@ export const DEMO_TICKET: BookingTicket = {
       name: "Graduation",
       quantity: 1,
       unitPriceIdr: 275000,
-      unitDurationMinutes: 120,
+      unitDurationMinutes: BOOKING_SLOT_MINUTES,
     },
     {
       packageId: "pkg-addon-hairdo",
       name: "Hairdo start from",
       quantity: 1,
       unitPriceIdr: 150000,
-      unitDurationMinutes: 120,
+      unitDurationMinutes: BOOKING_SLOT_MINUTES,
     },
   ],
   timeline: [

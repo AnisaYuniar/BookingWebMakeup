@@ -275,7 +275,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     packagesSection: {
       heading: "Paket & Durasi Terukur",
-      lead: "Gabungkan beberapa paket untuk satu tanggal acara. Setiap reservasi memakai satu sesi tetap selama 2 jam.",
+      lead: "Gabungkan beberapa paket untuk satu tanggal acara dalam satu sesi reservasi.",
       singleDateNote: "Satu jadwal berlaku untuk satu tanggal acara di Studio atau Home Service.",
       durationLabel: "Durasi",
     },
@@ -498,7 +498,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     packagesSection: {
       heading: "Measured Packages & Timing",
-      lead: "Combine multiple packages for one event date. Every booking reserves one fixed 2-hour session.",
+      lead: "Combine multiple packages for one event date in a single booking session.",
       singleDateNote: "Each booking locks one continuous time window at the Studio or via Home Service.",
       durationLabel: "Duration",
     },

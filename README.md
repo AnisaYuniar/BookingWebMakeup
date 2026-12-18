@@ -153,7 +153,7 @@ npx playwright install chromium
 - `docs/ALUR_FITUR_UTAMA.md`: Panduan penelusuran kode dari rute ke komponen, fungsi bisnis, API atau Server Action, dan penyimpanan data.
 - `docs/code-flow/`: PNG cuplikan kode di `screenshots/`, serta PNG dan sumber Mermaid diagram alur di `diagrams/`.
 - `docs/ALUR_FITUR_UTAMA_BERGAMBAR.docx`: Panduan Word bergambar yang dibuat dari kode sumber terkini.
-- `docs/PANDUAN_UBAH_DURASI_BOOKING.docx`: Panduan Word untuk mengubah durasi sesi booking, metadata paket, migrasi database, teks antarmuka, dan pengujiannya.
+- `docs/PANDUAN_UBAH_DURASI_BOOKING.docx`: Panduan Word untuk demo perubahan durasi sesi booking melalui satu baris konstanta, diikuti migrasi metadata database setelah demo.
 - `scripts/render-activity-diagrams.py`: Renderer delapan gambar untuk tujuh Activity Diagram Bab 4, termasuk judul dan bingkai di atas gambar.
 - `scripts/build-code-flow-doc.py`: Pembuat ulang cuplikan kode, diagram alur, dan panduan Word bergambar.
 
