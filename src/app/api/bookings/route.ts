@@ -207,8 +207,8 @@ export async function POST(request: Request) {
     : data.skinNotes || null;
 
   let initialNote = data.locale === "id"
-    ? "Jadwal dibuat dan slot ditahan selama dua jam. Menunggu pembayaran."
-    : "Schedule created with a two-hour slot hold. Awaiting payment.";
+    ? "Jadwal dibuat. Batas pembayaran dua jam sejak checkout; slot ditahan sampai batas tersebut."
+    : "Schedule created. Payment is due within two hours of checkout; the slot is held until then.";
   if (data.paymentScheme && payableNowIdr !== undefined) {
     const schemeLabel = data.paymentScheme === "DP_50" ? "DP 50%" : "Bayar Full 100%";
     initialNote = data.locale === "id"

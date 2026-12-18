@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const parsed = querySchema.safeParse({
     date: searchParams.get("date"),
-    duration: searchParams.get("duration") ?? 120,
+    duration: searchParams.get("duration") ?? BOOKING_SLOT_MINUTES,
     people: searchParams.get("people") ?? 1,
   });
 

@@ -342,8 +342,8 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
                 </div>
                 <p className="pt-1 text-xs text-muted">
                   {locale === "id"
-                    ? "Maks 2 qty per paket; khusus Wedding Guest & Gradu Family dapat lebih dari 2 (maks 5 orang/hari). Setiap reservasi menahan slot selama 2 jam."
-                    : "Max 2 qty per package; Wedding Guest & Gradu Family allow more than 2 (max 5 people/day). Each booking reserves a 2-hour slot."}
+                    ? `Maks 2 qty per paket; khusus Wedding Guest & Gradu Family dapat lebih dari 2 (maks 5 orang/hari). Setiap reservasi menahan slot selama ${BOOKING_SLOT_MINUTES / 60} jam.`
+                    : `Max 2 qty per package; Wedding Guest & Gradu Family allow more than 2 (max 5 people/day). Each booking reserves a ${BOOKING_SLOT_MINUTES / 60}-hour slot.`}
                 </p>
               </div>
             </div>

@@ -39,9 +39,9 @@ export const faqItems: FaqItemData[] = [
     questionId: "Berapa lama pengerjaan dan bisa booking untuk beberapa orang?",
     questionEn: "How long does each session take and can I book for a group?",
     answerId:
-      "Durasi pengerjaan berkisar 60 hingga 105 menit per orang, ditambah jeda persiapan dan sanitasi alat 15 sampai 25 menit. Anda bisa menggabungkan beberapa paket sekaligus di keranjang (misalnya Graduation + Gradu Family) untuk satu blok jadwal berturut-turut.",
+      "Setiap reservasi memakai satu slot layanan dengan durasi yang tercantum pada paket. Beberapa paket dan orang dalam satu keranjang berbagi slot reservasi yang sama.",
     answerEn:
-      "Each look takes 60 to 105 minutes plus a 15 to 25 minute brush sanitation and prep buffer. You can combine multiple packages in one cart (such as Graduation + Gradu Family) and the booking system automatically blocks one continuous session window.",
+      "Each booking uses one service slot with the duration shown on the package. Multiple packages and people in one cart share the same booking slot.",
   },
   {
     id: "faq-hair-hijab",
