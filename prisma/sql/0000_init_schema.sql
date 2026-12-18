@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS "public"."ServicePackage" (
   "descriptionEn" TEXT NOT NULL,
   "priceIdr" INTEGER NOT NULL,
   "durationMinutes" INTEGER NOT NULL,
-  "bufferMinutes" INTEGER NOT NULL DEFAULT 20,
+  "bufferMinutes" INTEGER NOT NULL DEFAULT 0,
   "imageUrl" TEXT NOT NULL,
   "isAddOn" BOOLEAN NOT NULL DEFAULT FALSE,
   "sortOrder" INTEGER NOT NULL DEFAULT 0,
@@ -354,14 +354,14 @@ CREATE POLICY "order_history_owner_read" ON "public"."OrderStatusHistory"
 INSERT INTO "public"."ServicePackage"
   ("id", "slug", "nameId", "nameEn", "category", "descriptionId", "descriptionEn", "priceIdr", "durationMinutes", "bufferMinutes", "imageUrl", "isAddOn", "sortOrder", "isActive")
 VALUES
-  ('pkg-graduation', 'graduation', 'Graduation', 'Graduation', 'REGULAR', 'Riasan wisuda segar dan tahan lama untuk acara pagi hingga sore dengan hasil kulit halus.', 'Fresh long-wear graduation makeup crafted for early morning ceremonies and all-day photos.', 275000, 75, 20, '/images/GRADUATION.JPG', FALSE, 1, TRUE),
-  ('pkg-wedding-guest', 'wedding-guest', 'Wedding Guest', 'Wedding Guest', 'REGULAR', 'Riasan tamu pernikahan yang elegan dan nyaman untuk sesi resepsi maupun kebaya klasik.', 'Refined wedding guest makeup tailored to complement traditional kebaya or evening attire.', 200000, 60, 15, '/images/Wedding guest.JPG', FALSE, 2, TRUE),
-  ('pkg-gradu-family', 'gradu-family', 'Gradu Family', 'Gradu Family', 'REGULAR', 'Riasan hangat dan natural untuk ibu serta anggota keluarga pendamping acara wisuda.', 'Soft, flattering makeup tailored for mothers and family members attending graduation day.', 200000, 60, 15, '/images/Gradu Family .JPG', FALSE, 3, TRUE),
-  ('pkg-prom-party', 'prom-or-party', 'Prom or Party', 'Prom or Party', 'SPECIAL_OCCASION', 'Riasan acara malam, prom, atau pesta dengan dimensi mata lembut dan ketahanan kilap terjaga.', 'Evening prom and celebration makeup balancing luminous skin with flash-ready eye definition.', 300000, 75, 20, '/images/Prom_Party.JPG', FALSE, 4, TRUE),
-  ('pkg-sweet-seventeen', 'sweet-seventeen', 'Sweet Seventeen', 'Sweet Seventeen', 'SPECIAL_OCCASION', 'Riasan manis dan bercahaya untuk momen ulang tahun ke-17 dengan fokus rona pipi segar.', 'Youthful luminous finish created for Sweet Seventeen celebrations with delicate blush tones.', 325000, 90, 20, '/images/Sweet17.JPG', FALSE, 5, TRUE),
-  ('pkg-engagement-prewed', 'engagement-pre-wedding', 'Engagement/Pre wedding', 'Engagement/Pre wedding', 'SPECIAL_OCCASION', 'Riasan presisi tinggi untuk lamaran dan sesi pre-wedding yang rapi di kamera jarak dekat.', 'High-definition complexion artistry tailored for engagement ceremonies and pre-wedding shoots.', 400000, 105, 25, '/images/Engagement.JPG', FALSE, 6, TRUE),
-  ('pkg-addon-hairdo', 'addon-hairdo', 'Hairdo start from', 'Hairdo start from', 'ADD_ON', 'Tambahan penataan rambut modern, sanggul lembut, atau styling hijab rapi menyesuaikan busana.', 'Optional clean hairstyling, modern chignon, or structured hijab styling tailored to your look.', 150000, 45, 10, '/images/ritual-kit.jpg', TRUE, 7, TRUE),
-  ('pkg-addon-softlens', 'addon-softlens', 'Softlens', 'Softlens', 'ADD_ON', 'Tambahan lensa kontak bening atau warna natural steril untuk kenyamanan sesi riasan.', 'Optional sterile natural-tinted or clear softlens fitting to complete eye definition.', 50000, 10, 0, '/images/ritual-consultation.jpg', TRUE, 8, TRUE)
+  ('pkg-graduation', 'graduation', 'Graduation', 'Graduation', 'REGULAR', 'Riasan wisuda segar dan tahan lama untuk acara pagi hingga sore dengan hasil kulit halus.', 'Fresh long-wear graduation makeup crafted for early morning ceremonies and all-day photos.', 275000, 120, 0, '/images/GRADUATION.JPG', FALSE, 1, TRUE),
+  ('pkg-wedding-guest', 'wedding-guest', 'Wedding Guest', 'Wedding Guest', 'REGULAR', 'Riasan tamu pernikahan yang elegan dan nyaman untuk sesi resepsi maupun kebaya klasik.', 'Refined wedding guest makeup tailored to complement traditional kebaya or evening attire.', 200000, 120, 0, '/images/Wedding guest.JPG', FALSE, 2, TRUE),
+  ('pkg-gradu-family', 'gradu-family', 'Gradu Family', 'Gradu Family', 'REGULAR', 'Riasan hangat dan natural untuk ibu serta anggota keluarga pendamping acara wisuda.', 'Soft, flattering makeup tailored for mothers and family members attending graduation day.', 200000, 120, 0, '/images/Gradu Family .JPG', FALSE, 3, TRUE),
+  ('pkg-prom-party', 'prom-or-party', 'Prom or Party', 'Prom or Party', 'SPECIAL_OCCASION', 'Riasan acara malam, prom, atau pesta dengan dimensi mata lembut dan ketahanan kilap terjaga.', 'Evening prom and celebration makeup balancing luminous skin with flash-ready eye definition.', 300000, 120, 0, '/images/Prom_Party.JPG', FALSE, 4, TRUE),
+  ('pkg-sweet-seventeen', 'sweet-seventeen', 'Sweet Seventeen', 'Sweet Seventeen', 'SPECIAL_OCCASION', 'Riasan manis dan bercahaya untuk momen ulang tahun ke-17 dengan fokus rona pipi segar.', 'Youthful luminous finish created for Sweet Seventeen celebrations with delicate blush tones.', 325000, 120, 0, '/images/Sweet17.JPG', FALSE, 5, TRUE),
+  ('pkg-engagement-prewed', 'engagement-pre-wedding', 'Engagement/Pre wedding', 'Engagement/Pre wedding', 'SPECIAL_OCCASION', 'Riasan presisi tinggi untuk lamaran dan sesi pre-wedding yang rapi di kamera jarak dekat.', 'High-definition complexion artistry tailored for engagement ceremonies and pre-wedding shoots.', 400000, 120, 0, '/images/Engagement.JPG', FALSE, 6, TRUE),
+  ('pkg-addon-hairdo', 'addon-hairdo', 'Hairdo start from', 'Hairdo start from', 'ADD_ON', 'Tambahan penataan rambut modern, sanggul lembut, atau styling hijab rapi menyesuaikan busana.', 'Optional clean hairstyling, modern chignon, or structured hijab styling tailored to your look.', 150000, 120, 0, '/images/ritual-kit.jpg', TRUE, 7, TRUE),
+  ('pkg-addon-softlens', 'addon-softlens', 'Softlens', 'Softlens', 'ADD_ON', 'Tambahan lensa kontak bening atau warna natural steril untuk kenyamanan sesi riasan.', 'Optional sterile natural-tinted or clear softlens fitting to complete eye definition.', 50000, 120, 0, '/images/ritual-consultation.jpg', TRUE, 8, TRUE)
 ON CONFLICT ("id") DO UPDATE SET
   "nameId" = EXCLUDED."nameId",
   "nameEn" = EXCLUDED."nameEn",

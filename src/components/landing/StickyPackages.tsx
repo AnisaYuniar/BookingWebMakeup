@@ -5,6 +5,7 @@ import Link from "@/components/transitions/TransitionLink";
 import { ArrowUpRight, Plus } from "@phosphor-icons/react";
 import { servicePackages } from "@/data/packages";
 import { formatDuration, formatIdr } from "@/lib/format";
+import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
 import { useLocale } from "@/lib/i18n/context";
 import { useCart } from "@/lib/cart/cart-store";
 import { SplitHeadline } from "@/components/motion/SplitHeadline";
@@ -64,8 +65,7 @@ export function StickyPackages() {
                     </span>
                     <span className="font-mono text-xs tabular-nums text-muted">
                       {dict.packagesSection.durationLabel}:{" "}
-                      {formatDuration(pkg.durationMinutes, locale)} +{" "}
-                      {pkg.bufferMinutes}m {dict.packagesSection.bufferLabel}
+                      {formatDuration(BOOKING_SLOT_MINUTES, locale)}
                     </span>
                   </div>
 

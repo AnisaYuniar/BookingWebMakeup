@@ -4,6 +4,7 @@ import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "@phosphor-icons/react";
 import { formatIdr } from "@/lib/format";
+import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
 import {
   togglePackageActiveAction,
   upsertPackageAction,
@@ -33,8 +34,8 @@ const EMPTY_FORM: Omit<AdminPackageRow, "id" | "isActive"> & { id?: string } = {
   descriptionId: "",
   descriptionEn: "",
   priceIdr: 250000,
-  durationMinutes: 60,
-  bufferMinutes: 20,
+  durationMinutes: BOOKING_SLOT_MINUTES,
+  bufferMinutes: 0,
   imageUrl: "/images/GRADUATION.JPG",
   sortOrder: 10,
 };
@@ -59,8 +60,8 @@ export function AdminPackagesClient({
       descriptionId: pkg.descriptionId,
       descriptionEn: pkg.descriptionEn,
       priceIdr: pkg.priceIdr,
-      durationMinutes: pkg.durationMinutes,
-      bufferMinutes: pkg.bufferMinutes,
+      durationMinutes: BOOKING_SLOT_MINUTES,
+      bufferMinutes: 0,
       imageUrl: pkg.imageUrl,
       sortOrder: pkg.sortOrder,
     });
@@ -73,8 +74,8 @@ export function AdminPackagesClient({
       const res = await upsertPackageAction({
         ...form,
         priceIdr: Number(form.priceIdr),
-        durationMinutes: Number(form.durationMinutes),
-        bufferMinutes: Number(form.bufferMinutes),
+        durationMinutes: BOOKING_SLOT_MINUTES,
+        bufferMinutes: 0,
         sortOrder: Number(form.sortOrder),
         isActive: true,
       });
@@ -127,8 +128,7 @@ export function AdminPackagesClient({
                   </span>
                 </div>
                 <p className="mt-1 font-mono text-xs tabular-nums text-muted">
-                  {formatIdr(pkg.priceIdr)} &middot; {pkg.durationMinutes} min (+
-                  {pkg.bufferMinutes} min buffer)
+                  {formatIdr(pkg.priceIdr)} &middot; {BOOKING_SLOT_MINUTES} min per reservasi
                 </p>
               </div>
 
@@ -252,36 +252,7 @@ export function AdminPackagesClient({
                 className="mt-1 h-9 w-full rounded-xl border border-ink/25 bg-ground px-3 text-xs text-ink"
               />
             </div>
-            <div>
-              <label className="block font-mono text-[10px] uppercase text-muted">
-                Durasi (m)
-              </label>
-              <input
-                type="number"
-                required
-                min={5}
-                value={form.durationMinutes}
-                onChange={(e) =>
-                  setForm({ ...form, durationMinutes: Number(e.target.value) })
-                }
-                className="mt-1 h-9 w-full rounded-xl border border-ink/25 bg-ground px-3 text-xs text-ink"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[10px] uppercase text-muted">
-                Buffer (m)
-              </label>
-              <input
-                type="number"
-                required
-                min={0}
-                value={form.bufferMinutes}
-                onChange={(e) =>
-                  setForm({ ...form, bufferMinutes: Number(e.target.value) })
-                }
-                className="mt-1 h-9 w-full rounded-xl border border-ink/25 bg-ground px-3 text-xs text-ink"
-              />
-            </div>
+            <p className="self-end text-xs text-muted">Durasi slot tetap {BOOKING_SLOT_MINUTES} menit; semua paket dan add-on termasuk dalam sesi yang sama.</p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">

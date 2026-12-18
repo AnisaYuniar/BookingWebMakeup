@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Minus, Plus, Trash, X } from "@phosphor-icons/react";
 import { servicePackages } from "@/data/packages";
 import { formatDuration, formatIdr } from "@/lib/format";
+import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
 import { useLocale } from "@/lib/i18n/context";
 import { useCart } from "@/lib/cart/cart-store";
 
@@ -126,7 +127,7 @@ export function CartDrawer() {
                                 {title}
                               </p>
                               <p className="mt-1 font-mono text-xs text-muted tabular-nums">
-                                {formatDuration(pkg.durationMinutes, locale)}
+                                {formatDuration(BOOKING_SLOT_MINUTES, locale)} {locale === "id" ? "per reservasi" : "per booking"}
                               </p>
                             </div>
                             <p className="font-mono text-sm font-medium text-ink tabular-nums">
@@ -185,7 +186,7 @@ export function CartDrawer() {
                     </span>
                   </div>
                   <p className="text-xs text-muted">
-                    {dict.cart.bufferIncluded} ({summary.bufferMinutes}m)
+                    {dict.cart.bufferIncluded}
                   </p>
                   <div className="flex items-baseline justify-between border-t border-hairline pt-3">
                     <span className="font-medium text-ink">{dict.cart.totalPrice}</span>

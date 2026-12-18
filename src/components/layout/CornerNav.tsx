@@ -58,7 +58,7 @@ function SonderNavLink({
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`group relative inline-flex shrink-0 flex-col items-center py-2 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors hover:text-ink ${active ? "font-semibold text-ink" : "font-medium text-ink/80"
+      className={`group relative inline-flex shrink-0 flex-col items-center py-2 font-mono text-sm uppercase tracking-[0.1em] transition-colors hover:text-ink ${active ? "font-semibold text-ink" : "font-medium text-ink/80"
         }`}
     >
       <span className="max-w-[140px] truncate">{item.label}</span>
@@ -140,11 +140,10 @@ export function CornerNav() {
   return (
     <header
       data-nav-glass={isHomeTop ? "false" : "true"}
-      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter,box-shadow] duration-300 ${
-        isHomeTop
-          ? "bg-ground shadow-none"
-          : "bg-ground/60 backdrop-blur-xl backdrop-saturate-150 shadow-[0_6px_28px_rgba(27,22,21,0.06)]"
-      }`}
+      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter,box-shadow] duration-300 ${isHomeTop
+        ? "bg-ground shadow-none"
+        : "bg-ground/60 backdrop-blur-xl backdrop-saturate-150 shadow-[0_6px_28px_rgba(27,22,21,0.06)]"
+        }`}
       style={{ zIndex: "var(--z-header)" }}
     >
       <div className="shell-editorial flex h-[var(--nav-height)] items-center justify-between">

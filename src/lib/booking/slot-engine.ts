@@ -1,8 +1,8 @@
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { MAX_DAILY_PEOPLE } from "@/lib/cart/cart-logic";
+export { BOOKING_SLOT_MINUTES } from "./constants";
 
 export const HOME_SERVICE_TRAVEL_BUFFER = 30;
-export const REST_BREAK_MINUTES = 60;
 export const DEFAULT_OPEN_TIME = "03:00";
 export const DEFAULT_CLOSE_TIME = "20:00";
 const SLOT_STEP_MINUTES = 30;
@@ -21,6 +21,7 @@ export type IntervalInput = {
 export type SlotHoldInput = IntervalInput & {
   lockState: "HELD" | "CONFIRMED" | "RELEASED";
   expiresAt: string | Date;
+  orderStatus?: string;
 };
 
 function toMinutes(hhmm: string): number {
@@ -102,15 +103,6 @@ export function getWibDayOfWeek(dateStr: string): number {
   return new Date(`${dateStr}T12:00:00+07:00`).getUTCDay();
 }
 
-export function computeEffectiveBlockMinutes(
-  makeupDurationMinutes: number,
-  serviceLocation: "STUDIO" | "HOME_SERVICE",
-): number {
-  const travel =
-    serviceLocation === "HOME_SERVICE" ? HOME_SERVICE_TRAVEL_BUFFER : 0;
-  return makeupDurationMinutes + REST_BREAK_MINUTES + travel;
-}
-
 export type SlotUnavailableReason =
   | "BOOKED" | "BLOCKED" | "INSUFFICIENT_TIME" | "DAILY_QUOTA"
   | "CLOSED" | "OUT_OF_RANGE" | "PAST";
@@ -150,7 +142,9 @@ export function computeSlotOptions(params: SlotEvaluationInput): SlotOption[] {
       .filter(
         (h) =>
           h.lockState === "CONFIRMED" ||
-          (h.lockState === "HELD" && new Date(h.expiresAt).getTime() > nowMs),
+          (h.lockState === "HELD" && (
+            new Date(h.expiresAt).getTime() > nowMs || h.orderStatus === "WAITING_VERIFICATION"
+          )),
       )
       .map((h) => ({
         reason: "BOOKED" as const,
@@ -250,24 +244,7 @@ export async function getAvailableSlotsForDate(
 
   const supabase = getSupabaseAdmin();
   if (!supabase) {
-    const slotOptions = computeSlotOptions({
-      date,
-      totalMinutes,
-      schedule: defaultSchedule,
-      blockedWindows: [],
-      slotHolds: [],
-      now,
-      requestedPeople,
-    });
-    const fallback = slotOptions.filter(slot => slot.available).map(slot => slot.time);
-    return {
-      isOpen: true,
-      reason: fallback.length ? "OK" : "FULL_BOOKED",
-      remainingQuota: MAX_DAILY_PEOPLE,
-      maxDailyPeople: MAX_DAILY_PEOPLE,
-      slots: fallback,
-      slotOptions,
-    };
+    throw new Error("Availability storage unavailable");
   }
 
   const dayOfWeek = getWibDayOfWeek(date);
@@ -318,10 +295,29 @@ export async function getAvailableSlotsForDate(
   }
 
   const nowMs = now.getTime();
-  const activeHolds = (holds ?? []).filter(
+  const expiredHoldOrderIds = (holds ?? [])
+    .filter(h => h.lockState === "HELD" && new Date(h.expiresAt).getTime() <= nowMs)
+    .map(h => h.orderId);
+  let waitingOrderIds = new Set<string>();
+  if (expiredHoldOrderIds.length > 0) {
+    const orderResult = await supabase.from("Order")
+      .select("id, status")
+      .in("id", expiredHoldOrderIds);
+    if (orderResult.error) throw new Error("Availability storage unavailable");
+    waitingOrderIds = new Set((orderResult.data ?? [])
+      .filter(order => order.status === "WAITING_VERIFICATION")
+      .map(order => order.id));
+  }
+  const holdsWithStatus = (holds ?? []).map(h => ({
+    ...h,
+    orderStatus: waitingOrderIds.has(h.orderId) ? "WAITING_VERIFICATION" : undefined,
+  }));
+  const activeHolds = holdsWithStatus.filter(
     (h) =>
       h.lockState === "CONFIRMED" ||
-      (h.lockState === "HELD" && new Date(h.expiresAt).getTime() > nowMs),
+      (h.lockState === "HELD" && (
+        new Date(h.expiresAt).getTime() > nowMs || h.orderStatus === "WAITING_VERIFICATION"
+      )),
   );
 
   let bookedPeople = 0;

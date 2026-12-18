@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowRight, CaretDown, X } from "@phosphor-icons/react";
 import { lookbookItems, type LookbookItemData } from "@/data/lookbook";
 import { servicePackages, type PackageCategory } from "@/data/packages";
 import { formatDuration, formatIdr } from "@/lib/format";
+import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
 import { useLocale } from "@/lib/i18n/context";
 import { useCart } from "@/lib/cart/cart-store";
 
@@ -795,8 +796,7 @@ export function LookbookCatalogClient() {
                       {dict.lookbookSection.durationLabel}
                     </dt>
                     <dd className="font-mono text-sm tabular-nums text-ethos-fg">
-                      {formatDuration(activePackage.durationMinutes, locale)} +{" "}
-                      {activePackage.bufferMinutes}m
+                      {formatDuration(BOOKING_SLOT_MINUTES, locale)}
                     </dd>
                   </div>
                 </dl>

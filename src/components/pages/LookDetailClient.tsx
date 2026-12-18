@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Plus } from "@phosphor-icons/react";
 import type { LookbookItemData } from "@/data/lookbook";
 import type { ServicePackageData } from "@/data/packages";
 import { formatDuration, formatIdr } from "@/lib/format";
+import { BOOKING_SLOT_MINUTES } from "@/lib/booking/constants";
 import { useLocale } from "@/lib/i18n/context";
 import { useCart } from "@/lib/cart/cart-store";
 import { SplitHeadline } from "@/components/motion/SplitHeadline";
@@ -89,7 +90,7 @@ export function LookDetailClient({
                 {dict.lookDetail.durationMeta}
               </dt>
               <dd className="mt-1 font-mono text-base font-medium tabular-nums text-ink">
-                {formatDuration(look.durationMinutes, locale)}
+                {formatDuration(BOOKING_SLOT_MINUTES, locale)}
               </dd>
             </div>
             <div>

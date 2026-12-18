@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAvailableSlotsForDate } from "@/lib/booking/slot-engine";
+import { BOOKING_SLOT_MINUTES, getAvailableSlotsForDate } from "@/lib/booking/slot-engine";
 
 const querySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -25,9 +25,9 @@ export async function GET(request: Request) {
 
   try {
     const result = await getAvailableSlotsForDate(
-      parsed.data.date, parsed.data.duration, parsed.data.people,
+      parsed.data.date, BOOKING_SLOT_MINUTES, parsed.data.people,
     );
-    return NextResponse.json({ date: parsed.data.date, duration: parsed.data.duration, ...result }, {
+    return NextResponse.json({ date: parsed.data.date, duration: BOOKING_SLOT_MINUTES, ...result }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch {

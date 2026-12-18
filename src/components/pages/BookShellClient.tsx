@@ -22,7 +22,7 @@ import {
   MAX_DAILY_PEOPLE,
 } from "@/lib/cart/cart-logic";
 import {
-  computeEffectiveBlockMinutes,
+  BOOKING_SLOT_MINUTES,
   getBookingDateBounds,
 } from "@/lib/booking/slot-engine";
 import { useBookingSlots } from "@/lib/booking/use-booking-slots";
@@ -66,12 +66,8 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
   const [refFiles, setRefFiles] = useState<File[]>([]);
   const [refError, setRefError] = useState<string | null>(null);
 
-  const estimatedBlockedWithTravel = computeEffectiveBlockMinutes(
-    summary.totalDurationMinutes > 0 ? summary.totalDurationMinutes : 60,
-    serviceLocation,
-  );
   const requestedPeople = Math.max(1, mainPeopleCount);
-  const availability = useBookingSlots({ date: eventDate, duration: Math.max(60, estimatedBlockedWithTravel), people: requestedPeople });
+  const availability = useBookingSlots({ date: eventDate, duration: BOOKING_SLOT_MINUTES, people: requestedPeople });
   const { startTime, loading: slotsLoading, error: slotError } = availability;
   const scheduleLabels = dict.bookingSchedule;
 
@@ -277,7 +273,7 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
                       <div>
                         <p className="text-sm font-medium text-ink">{name}</p>
                         <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
-                          {formatDuration(pkg.durationMinutes, locale)}
+                          {formatDuration(BOOKING_SLOT_MINUTES, locale)} {locale === "id" ? "per reservasi" : "per booking"}
                         </p>
                       </div>
 
@@ -335,7 +331,7 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
                 <div className="flex justify-between">
                   <span className="text-muted">{dict.cart.totalDuration}</span>
                   <span className="font-mono tabular-nums text-ink">
-                    {formatDuration(estimatedBlockedWithTravel, locale)}
+                    {formatDuration(BOOKING_SLOT_MINUTES, locale)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -346,8 +342,8 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
                 </div>
                 <p className="pt-1 text-xs text-muted">
                   {locale === "id"
-                    ? "Maks 2 qty per paket; khusus Wedding Guest & Gradu Family dapat lebih dari 2 (maks 5 orang/hari). Estimasi sudah termasuk jeda istirahat 1 jam."
-                    : "Max 2 qty per package; Wedding Guest & Gradu Family allow more than 2 (max 5 people/day). Duration includes 1-hour rest break."}
+                    ? "Maks 2 qty per paket; khusus Wedding Guest & Gradu Family dapat lebih dari 2 (maks 5 orang/hari). Setiap reservasi menahan slot selama 2 jam."
+                    : "Max 2 qty per package; Wedding Guest & Gradu Family allow more than 2 (max 5 people/day). Each booking reserves a 2-hour slot."}
                 </p>
               </div>
             </div>
@@ -498,7 +494,7 @@ export function BookShellClient({ variant }: { variant: "guest" | "account" }) {
                     : "border-hairline bg-ground text-ink hover:border-ink/40"
                 }`}
               >
-                Home Service (+30m buffer)
+                Home Service
               </button>
             </div>
           </div>

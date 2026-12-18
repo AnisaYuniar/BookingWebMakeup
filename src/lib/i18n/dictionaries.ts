@@ -61,7 +61,6 @@ export type Dictionary = {
     lead: string;
     singleDateNote: string;
     durationLabel: string;
-    bufferLabel: string;
   };
   ritualSection: {
     eyebrow: string;
@@ -276,10 +275,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     packagesSection: {
       heading: "Paket & Durasi Terukur",
-      lead: "Gabungkan beberapa paket untuk satu tanggal acara. Sistem menghitung total menit pengerjaan beserta jeda persiapan.",
+      lead: "Gabungkan beberapa paket untuk satu tanggal acara. Setiap reservasi memakai satu sesi tetap selama 2 jam.",
       singleDateNote: "Satu jadwal berlaku untuk satu tanggal acara di Studio atau Home Service.",
       durationLabel: "Durasi",
-      bufferLabel: "Jeda persiapan",
     },
     ritualSection: {
       eyebrow: "RITUAL RESERVASI",
@@ -342,15 +340,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
       emptyTitle: "Belum ada paket dipilih",
       emptyBody: "Pilih satu atau beberapa paket rias untuk satu tanggal acara yang sama.",
       totalPrice: "Total Biaya",
-      totalDuration: "Estimasi Pengerjaan",
-      bufferIncluded: "Termasuk jeda persiapan sesi",
+      totalDuration: "Durasi Sesi Reservasi",
+      bufferIncluded: "Termasuk semua paket dan add-on dalam satu reservasi",
       singleSessionNote: "Semua paket di keranjang akan dikunci dalam satu blok jam berturut-turut.",
       remove: "Hapus",
     },
     lookDetail: {
       backToLookbook: "Kembali ke Lookbook",
       recommendedPackage: "Paket Terkait",
-      durationMeta: "Estimasi Durasi",
+      durationMeta: "Durasi Sesi",
       studioNotesHeading: "Pendekatan Warna & Tekstur",
       skinPrepHeading: "Persiapan Kulit & Ketahanan",
     },
@@ -500,10 +498,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     packagesSection: {
       heading: "Measured Packages & Timing",
-      lead: "Combine multiple packages for a single event date. Total session time and prep buffer update automatically.",
+      lead: "Combine multiple packages for one event date. Every booking reserves one fixed 2-hour session.",
       singleDateNote: "Each booking locks one continuous time window at the Studio or via Home Service.",
       durationLabel: "Duration",
-      bufferLabel: "Prep buffer",
     },
     ritualSection: {
       eyebrow: "BOOKING RITUAL",
@@ -566,15 +563,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
       emptyTitle: "No packages selected yet",
       emptyBody: "Add one or more makeup packages for the same event date.",
       totalPrice: "Total Amount",
-      totalDuration: "Estimated Session",
-      bufferIncluded: "Includes preparation buffer",
+      totalDuration: "Booking Session Duration",
+      bufferIncluded: "Includes all packages and add-ons in one booking",
       singleSessionNote: "All selected packages will reserve one consecutive time block.",
       remove: "Remove",
     },
     lookDetail: {
       backToLookbook: "Back to Lookbook",
       recommendedPackage: "Paired Package",
-      durationMeta: "Session Estimate",
+      durationMeta: "Session Duration",
       studioNotesHeading: "Pigment & Texture Approach",
       skinPrepHeading: "Skin Prep & Wear Notes",
     },
